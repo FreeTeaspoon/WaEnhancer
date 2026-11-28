@@ -1,22 +1,18 @@
-WaEnhancer 1.6.7
+WaEnhancer 1.6.8
 
 [UPDATED]
-* Merged upstream through 0352170c. Supports WhatsApp and WhatsApp Business 2.26.38.xx through 2.26.45.xx.
+* Merged upstream through 1f581f4b. Supports WhatsApp and WhatsApp Business 2.26.38.xx through 2.26.46.xx.
 
 [NEW]
-* Enable WhatsApp's native floating navigation bar and customize its colors.
-* Restore local stickers to Favorites from the manager on rooted devices. Review the account and sticker count before restoring.
-* Download pending statuses directly. A notification shows hook loading progress when WhatsApp rebuilds its cache.
-
-[IMPROVED]
-* Custom Privacy shows the global setting beside each per-contact override. Locked contacts can also be hidden from call history, contact pickers and statuses.
-* Disabling Meta AI turns off more entry points. The sticker outline setting now also covers sticker styles and video frames.
-* Faster hook startup and lower CPU use. Updated Italian translations and compact manager progress dialogs.
+* Long-press a voice note's speed badge to adjust playback speed with a slider.
+* Record high-quality voice notes at 48 kHz and choose the noise suppression level.
+* Download video notes and show remaining time in the status viewer.
 
 [FIXED]
-* Fixed contact verification, contact names and quoted message links on newer WhatsApp versions.
-* Fixed wallpaper transparency leaking into other screens and unreadable selected chips with custom colors.
-* Root diagnostics no longer block the main thread. Custom keyboxes accept PKCS#8 private keys.
+* Fixed launch crashes with separated groups, newer feature-flag resolution, status profile photos, and open-chat detection on tablets.
+* The hook loading notification clears after startup and expires if WhatsApp closes during loading.
+* Fixed video sends with unsupported AAC audio and system-bar flicker over the Home wallpaper. Custom colors temporarily disable WhatsApp themes and restore the user's choice when turned off.
+* The manager's stock Android launch window follows its saved theme.
 
 [COMPATIBILITY]
 * Requires Android 13 or later and an Xposed framework supporting libxposed API 101.

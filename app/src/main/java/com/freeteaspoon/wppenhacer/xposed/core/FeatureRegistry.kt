@@ -33,15 +33,20 @@ import com.freeteaspoon.wppenhacer.xposed.features.general.PropsHook
 import com.freeteaspoon.wppenhacer.xposed.features.general.SeenTick
 import com.freeteaspoon.wppenhacer.xposed.features.general.ShareLimit
 import com.freeteaspoon.wppenhacer.xposed.features.general.ShowEditMessage
+import com.freeteaspoon.wppenhacer.xposed.features.general.StatusExpirationTime
 import com.freeteaspoon.wppenhacer.xposed.features.general.Tasker
 import com.freeteaspoon.wppenhacer.xposed.features.listeners.ContactItemListener
 import com.freeteaspoon.wppenhacer.xposed.features.listeners.ConversationItemListener
+import com.freeteaspoon.wppenhacer.xposed.features.media.AudioSpeedControl
 import com.freeteaspoon.wppenhacer.xposed.features.media.CallRecording
 import com.freeteaspoon.wppenhacer.xposed.features.media.DownloadProfile
 import com.freeteaspoon.wppenhacer.xposed.features.media.DownloadViewOnce
 import com.freeteaspoon.wppenhacer.xposed.features.media.MediaPreview
 import com.freeteaspoon.wppenhacer.xposed.features.media.MediaQuality
 import com.freeteaspoon.wppenhacer.xposed.features.media.StatusDownload
+import com.freeteaspoon.wppenhacer.xposed.features.media.UnsupportedAudioTranscode
+import com.freeteaspoon.wppenhacer.xposed.features.media.VideoNoteDownloader
+import com.freeteaspoon.wppenhacer.xposed.features.media.VoiceNoteQuality
 import com.freeteaspoon.wppenhacer.xposed.features.others.ActivityController
 import com.freeteaspoon.wppenhacer.xposed.features.others.AudioTranscript
 import com.freeteaspoon.wppenhacer.xposed.features.others.BackupRestore
@@ -144,6 +149,11 @@ internal object FeatureRegistry {
         JumpFirstMessage::class.java,
         AboutContactPicker::class.java,
         DefaultEmoji::class.java,
+        AudioSpeedControl::class.java,
+        VoiceNoteQuality::class.java,
+        UnsupportedAudioTranscode::class.java,
+        VideoNoteDownloader::class.java,
+        StatusExpirationTime::class.java,
         CaptureDevice::class.java,
         ContextMenuActionProvider::class.java
     )

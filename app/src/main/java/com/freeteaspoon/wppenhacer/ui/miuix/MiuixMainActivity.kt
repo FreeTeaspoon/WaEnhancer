@@ -1,5 +1,6 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import android.app.UiModeManager
 import android.os.Bundle
 import android.os.Build
 import androidx.activity.ComponentActivity
@@ -31,6 +32,15 @@ class MiuixMainActivity : ComponentActivity() {
         File(getExternalFilesDir(null), ".nomedia").delete()
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(state.appearance.themeMode) {
+                getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
+                    when (state.appearance.themeMode) {
+                        ManagerThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                        ManagerThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                        ManagerThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+                    },
+                )
+            }
             LaunchedEffect(state.appearance.predictiveBack) {
                 applyPredictiveBack(state.appearance.predictiveBack)
             }

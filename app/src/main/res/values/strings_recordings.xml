@@ -42,7 +42,7 @@
     <!-- Call Recording Settings Activity -->
     <string name="call_recording_settings">Recording Settings</string>
     <string name="select_recording_mode">Select Recording Mode</string>
-    <string name="recording_mode_description">Choose how call audio is captured. Root mode provides better quality but requires a rooted device.</string>
+    <string name="recording_mode_description">Choose root or non-root call audio capture</string>
     
     <!-- Root Mode -->
     <string name="root_mode">🔓 Root Mode (Recommended)</string>

@@ -106,8 +106,7 @@ internal fun StickerRestoreDialogs(model: StickerRestoreViewModel) {
     }
     val summary = when (current) {
         is StickerRestoreStep.Confirm -> with(current.preview) {
-            stringResource(R.string.restore_stickers_preview, toRestore, total, starred) +
-                "\n\n" + stringResource(R.string.restore_stickers_warning)
+            stringResource(R.string.restore_stickers_preview, toRestore, total, starred)
         }
         is StickerRestoreStep.Done -> stringResource(R.string.restore_stickers_success, current.count)
         is StickerRestoreStep.Message -> current.detail?.let { stringResource(current.text, it) } ?: stringResource(current.text)

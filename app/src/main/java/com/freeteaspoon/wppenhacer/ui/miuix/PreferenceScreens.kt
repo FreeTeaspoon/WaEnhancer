@@ -144,6 +144,16 @@ internal fun PreferencePageScreen(
                     }
                 },
             )
+            if (featureKey == null && group.preferences.any { it.key == "dotonline" || it.key == "showonlinetext" }) {
+                item(key = "${source.name}:$groupIndex:footnote") {
+                    Text(
+                        text = stringResource(R.string.home_online_indicators_footnote),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 28.dp).padding(bottom = 12.dp),
+                    )
+                }
+            }
         }
 
     }

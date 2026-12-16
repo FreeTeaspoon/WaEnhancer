@@ -148,7 +148,7 @@ class GeneralFragment : BaseFragment() {
                     preview.toRestore,
                     preview.total,
                     preview.starred
-                ) + "\n\n" + getString(R.string.restore_stickers_warning)
+                )
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.restore_stickers)
                     .setMessage(message)

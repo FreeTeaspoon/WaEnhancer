@@ -27,30 +27,28 @@ rootProject.name = "WaEnhancer"
 include(":app")
 
 check(file("third_party/miuix/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/NavSwipeDismiss.kt")
-    .readText().contains("Ownership ends with the initiating pointer")) {
+    .readText().contains("forceCancel = forceCancel || change.isConsumed")) {
     "Apply the pinned Miuix gesture fix with ./scripts/apply-miuix-patches.sh"
 }
 
 check(file("third_party/miuix/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt")
-    .readText().contains("entry.contentKey == scrimOwnerKey") &&
+    .readText().let { it.contains("entry === scrimOwner") && it.contains("enablePredictiveBack: Boolean") } &&
+    file("third_party/miuix/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt")
+        .readText().contains("onDismissFinished: (() -> Unit)? = null") &&
+    file("third_party/miuix/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt")
+        .readText().contains("showSuccessOnCompletion: Boolean = true") &&
     file("third_party/miuix/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt")
         .readText().contains("currentOnDismissRequest != null &&") &&
     file("third_party/miuix/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt")
         .readText().contains("semantics { dialog() }")) {
-    "Apply the pinned Miuix dialog/navigation fixes with ./scripts/apply-miuix-patches.sh"
+    "Apply the pinned Miuix dialog/navigation/OS4 fixes with ./scripts/apply-miuix-patches.sh"
 }
 
 includeBuild("third_party/miuix") {
     dependencySubstitution {
-        substitute(module("top.yukonga.miuix.kmp:miuix-icons-android"))
-            .using(project(":miuix-icons"))
-        substitute(module("top.yukonga.miuix.kmp:miuix-preference-android"))
-            .using(project(":miuix-preference"))
-        substitute(module("top.yukonga.miuix.kmp:miuix-blur-android"))
-            .using(project(":miuix-blur"))
-        substitute(module("top.yukonga.miuix.kmp:miuix-ui"))
-            .using(project(":miuix-ui"))
-        substitute(module("top.yukonga.miuix.kmp:miuix-nav"))
-            .using(project(":miuix-nav"))
+        listOf("core", "ui", "preference", "icons-symbol", "material", "blur", "glass", "squircle", "nav").forEach { name ->
+            substitute(module("top.yukonga.miuix.kmp:miuix-$name")).using(project(":miuix-$name"))
+            substitute(module("top.yukonga.miuix.kmp:miuix-$name-android")).using(project(":miuix-$name"))
+        }
     }
 }

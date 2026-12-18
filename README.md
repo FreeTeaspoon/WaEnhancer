@@ -8,6 +8,6 @@ Requires Android 13 or later and an Xposed framework supporting libxposed API 10
 
 This fork preserves its own package IDs, signing identity, settings recovery, deleted-message backup workflows and update URLs. Upstream is [Waenhancer-Dev/WaEnhancer](https://github.com/Waenhancer-Dev/WaEnhancer).
 
-For a fresh checkout, initialize submodules recursively and run `./scripts/apply-miuix-patches.sh` before building. The Miuix source profile is based on stable 0.9.4 with pager and dialog fixes. Signing properties belong in a private Gradle properties file.
+For a fresh checkout, initialize submodules recursively and run `./scripts/apply-miuix-patches.sh` before building. The Miuix source profile is based on 0.9.5-rc06 with local navigation and dialog fixes. Signing properties belong in a private Gradle properties file.
 
 See [changelog.txt](changelog.txt) for release notes. Local documentation under `docs/` is ignored by Git. Required third-party notices remain in [third_party/licenses](third_party/licenses).

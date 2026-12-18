@@ -3,7 +3,8 @@
 
 package com.freeteaspoon.wppenhacer.ui.miuix.hyperos
 
-import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -11,6 +12,7 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -145,15 +147,23 @@ private class BgEffectNode(
         animationJob?.cancel()
         startOffset = animTime
         animationJob = coroutineScope.launch {
-            val minDeltaNanos = 1_000_000_000L / 60L
-            val origin = withInfiniteAnimationFrameNanos { it }
-            var lastEmit = origin
+            // 14 ms headroom below two 120 Hz VSync periods (~16.62 ms) avoids beating down to 40 FPS.
+            val minDeltaNanos = 14_000_000L
             while (isActive) {
-                val now = withInfiniteAnimationFrameNanos { it }
-                if (now - lastEmit < minDeltaNanos) continue
-                lastEmit = now
-                animTime = startOffset + (now - origin) / 1_000_000_000f
-                invalidateDraw()
+                if (alpha() <= 0f) {
+                    snapshotFlow { alpha() > 0f }.first { it }
+                    startOffset = animTime
+                }
+                val origin = withFrameNanos { it }
+                var lastEmit = origin
+                while (isActive && alpha() > 0f) {
+                    val now = withFrameNanos { it }
+                    if (now - lastEmit < minDeltaNanos) continue
+                    lastEmit = now
+                    if (coroutineContext[androidx.compose.ui.MotionDurationScale]?.scaleFactor == 0f) continue
+                    animTime = startOffset + (now - origin) / 1_000_000_000f
+                    invalidateDraw()
+                }
             }
         }
     }

@@ -1,73 +1,28 @@
 diff --git a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt
-index c6f6c28f..257058fb 100644
+index 68d013e5..d7fec5e0 100644
 --- a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt
 +++ b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt
-@@ -686,10 +686,9 @@ private fun NavDisplayLayout(
+@@ -781,10 +781,7 @@ private fun NavDisplayLayout(
              }
          }
- 
+
 -        // Highest visible layer; the fullscreen dim scrim renders just beneath it.
 -        val topMostVisibleIndex = visibleEntries.fold(-1) { acc, e ->
 -            maxOf(acc, indexByContentKey[e.contentKey] ?: -1)
 -        }
-+        // Popped and entering entries can share an index. Only the last visible
-+        // entry in draw order owns the scrim, including during interrupted pops.
-+        val scrimOwnerKey = visibleEntries.lastOrNull()?.contentKey
- 
++        val scrimOwner = visibleEntries.lastOrNull()
+
          visibleEntries.fastForEach { entry ->
              key(entry.contentKey) {
-@@ -713,7 +712,7 @@ private fun NavDisplayLayout(
-                     val upperEntry = presentation.presented.firstOrNull { indexByContentKey[it.contentKey] == entryIndex + 1 }
+@@ -808,7 +805,7 @@ private fun NavDisplayLayout(
+                     val upperEntry = renderEntries.firstOrNull { indexByContentKey[it.contentKey] == entryIndex + 1 }
                      val upperTransition = upperEntry?.transitionOrNull() ?: transition
- 
+
 -                    if (effects.dimAmount > 0f && entryIndex == topMostVisibleIndex && entryIndex > 0) {
-+                    if (effects.dimAmount > 0f && entry.contentKey == scrimOwnerKey && entryIndex > 0) {
++                    if (effects.dimAmount > 0f && entry === scrimOwner && entryIndex > 0) {
                          // Fullscreen dim scrim UNDER the top-most visible layer (reference shell
                          // behavior): it must cover the entering page AND the backdrop revealed
                          // around it when a card-style transition scales layers down — a scrim
-diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt
-index 52cca6f8..f5b78a5d 100644
---- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt
-+++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt
-@@ -205,6 +205,7 @@ internal fun DialogContentLayout(
-             snapshotFlow { navigationEventState.transitionState }
-                 .collect { transitionState ->
-                     if (
-+                        currentOnDismissRequest != null &&
-                         transitionState is NavigationEventTransitionState.InProgress &&
-                         transitionState.direction == NavigationEventTransitionState.TRANSITIONING_BACK
-                     ) {
-diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
-index 734c2bd5..d47eaeb1 100644
---- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
-+++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
-@@ -5,11 +5,15 @@ package top.yukonga.miuix.kmp.overlay
- 
- import androidx.compose.animation.EnterTransition
- import androidx.compose.animation.ExitTransition
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.layout.fillMaxSize
- import androidx.compose.runtime.Composable
- import androidx.compose.runtime.mutableStateOf
- import androidx.compose.runtime.remember
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.graphics.Color
-+import androidx.compose.ui.semantics.dialog
-+import androidx.compose.ui.semantics.semantics
- import androidx.compose.ui.unit.Dp
- import androidx.compose.ui.unit.DpSize
- import top.yukonga.miuix.kmp.layout.DialogContentLayout
-@@ -82,7 +86,9 @@ fun OverlayDialog(
-                 enableAutoLargeScreen = false,
-                 renderInRootScaffold = renderInRootScaffold,
-             ) {
--                hostContent()
-+                Box(Modifier.fillMaxSize().semantics { dialog() }) {
-+                    hostContent()
-+                }
-             }
-         },
-         modifier = modifier,
 diff --git a/miuix-nav/src/desktopTest/kotlin/top/yukonga/miuix/kmp/nav/core/NavInterruptedScrimTest.kt b/miuix-nav/src/desktopTest/kotlin/top/yukonga/miuix/kmp/nav/core/NavInterruptedScrimTest.kt
 new file mode 100644
 index 00000000..5861e9cc
@@ -128,3 +83,50 @@ index 00000000..5861e9cc
 +        }
 +    }
 +}
+diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt
+index a836de70..387a27cf 100644
+--- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt
++++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/DialogContentLayout.kt
+@@ -289,12 +289,17 @@ internal fun DialogContentLayout(
+             onBackCompleted = { requestDismiss() },
+         )
+
+-        LaunchedEffect(Unit) {
++        LaunchedEffect(onDismissRequest != null) {
++            if (currentOnDismissRequest == null) {
++                backProgress.snapTo(0f)
++                dimAlpha.floatValue = 1f
++            }
+             // Collect inside a single coroutine so the per-frame `transitionState` ticks during a
+             // back gesture do not cancel/relaunch the LaunchedEffect on every progress update.
+             snapshotFlow { navigationEventState.transitionState }
+                 .collect { transitionState ->
+                     if (
++                        currentOnDismissRequest != null &&
+                         transitionState is NavigationEventTransitionState.InProgress &&
+                         transitionState.direction == NavigationEventTransitionState.TRANSITIONING_BACK
+                     ) {
+diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
+index 2b6de63e..1f339f1b 100644
+--- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
++++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
+@@ -3,6 +3,10 @@
+
+ package top.yukonga.miuix.kmp.overlay
+
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.ui.semantics.dialog
++import androidx.compose.ui.semantics.semantics
+ import androidx.compose.animation.EnterTransition
+ import androidx.compose.animation.ExitTransition
+ import androidx.compose.runtime.Composable
+@@ -93,7 +97,7 @@ fun OverlayDialog(
+                 enableAutoLargeScreen = false,
+                 renderInRootScaffold = renderInRootScaffold,
+             ) {
+-                hostContent()
++                Box(Modifier.fillMaxSize().semantics { dialog() }) { hostContent() }
+             }
+         },
+         modifier = modifier,

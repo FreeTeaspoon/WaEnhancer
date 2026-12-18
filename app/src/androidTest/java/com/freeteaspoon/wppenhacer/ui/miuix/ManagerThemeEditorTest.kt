@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.preference.PreferenceManager
@@ -35,7 +37,9 @@ class ManagerThemeEditorTest {
         val previous = prefs.all.filterKeys { it in keys }
         try {
             rule.runOnIdle { prefs.edit().putBoolean("custom_filters", true).commit() }
-            rule.onNodeWithTag(primaryNavigationTag(1)).performClick()
+            val featuresTab = hasTestTag(primaryNavigationTag(PrimaryDestination.FEATURES.ordinal)) or
+                (hasContentDescription(text(R.string.manager_features)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            rule.onNode(featuresTab, useUnmergedTree = true).performClick()
             rule.onNodeWithTag("features-search", true).performTextInput("custom_filters")
             rule.onNodeWithText(PreferenceRegistry.build(rule.activity).first { it.key == "custom_filters" }.title).performClick()
             rule.onNodeWithText(text(R.string.theme_manager)).performClick()

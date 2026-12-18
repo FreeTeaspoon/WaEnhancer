@@ -20,7 +20,6 @@ internal fun ManagerRouteScreen(
     controller: PreferenceController,
     onBack: () -> Unit,
     onNavigate: (ManagerRoute) -> Unit,
-    onPredictiveBackChange: ((Boolean) -> Unit)? = null,
 ) {
     when (route) {
         is ManagerRoute.PreferencePage -> PreferencePageScreen(
@@ -42,7 +41,6 @@ internal fun ManagerRouteScreen(
         ManagerRoute.Appearance -> ManagerAppearanceScreen(
             appearance = state.appearance,
             controller = controller,
-            onPredictiveBackChange = onPredictiveBackChange,
             onBack = onBack,
         )
         ManagerRoute.About -> ManagerAboutScreen(onBack) { onNavigate(ManagerRoute.Credits) }

@@ -1,0 +1,638 @@
+diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
+index 35226da2..8cceeee3 100644
+--- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
++++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
+@@ -60,6 +60,7 @@ fun BoxScope.GlassIconDropdownMenu(
+     horizontalAlignment: Alignment.Horizontal = Alignment.End,
+     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+     collapseOnSelection: Boolean = entries.size <= 1,
++    onDismissFinished: (() -> Unit)? = null,
+ ) {
+     var hasOpened by remember { mutableStateOf(show) }
+     if (show) hasOpened = true
+@@ -136,6 +137,7 @@ fun BoxScope.GlassIconDropdownMenu(
+             horizontalAlignment = horizontalAlignment,
+             visuals = visuals,
+             onMeasured = { primaryWidth = with(density) { it.width.toDp() } },
++            onDismissFinished = onDismissFinished,
+         ) {
+             groups.forEachIndexed { groupIndex, entry ->
+                 entry.items.forEachIndexed { itemIndex, item ->
+diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassMotion.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassMotion.kt
+index ebf71104..773d082b 100644
+--- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassMotion.kt
++++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassMotion.kt
+@@ -46,23 +46,38 @@ object GlassMotion {
+         visibilityThreshold = TRANSFORM_VISIBILITY_THRESHOLD,
+     )
+ 
++    /** Sub-pixel settle threshold for pixel-space navigation indicator springs. */
++    internal const val NAV_INDICATOR_VISIBILITY_THRESHOLD: Float = 0.5f
++
+     /** Spring for the leading edge of the navigation indicator. The trailing edge uses the slower
+      *   [navIndicatorTrail] spring to stretch the capsule during travel.
+      */
+     @Stable
+-    fun <T> navIndicator(): SpringSpec<T> = springOf(0.7f, 0.4f)
++    fun navIndicator(): SpringSpec<Float> = folmeSpring(
++        damping = 0.7f,
++        response = 0.4f,
++        visibilityThreshold = NAV_INDICATOR_VISIBILITY_THRESHOLD,
++    )
+ 
+     /** Spring for the trailing edge of the navigation indicator. */
+     @Stable
+-    fun <T> navIndicatorTrail(): SpringSpec<T> = springOf(0.75f, 0.5f)
++    fun navIndicatorTrail(): SpringSpec<Float> = folmeSpring(
++        damping = 0.75f,
++        response = 0.5f,
++        visibilityThreshold = NAV_INDICATOR_VISIBILITY_THRESHOLD,
++    )
+ 
+     /** Critically damped spring for following navigation drag targets. */
+     @Stable
+-    fun <T> navDragFollow(): SpringSpec<T> = springOf(1f, 0.15f)
++    fun navDragFollow(): SpringSpec<Float> = folmeSpring(
++        damping = 1f,
++        response = 0.15f,
++        visibilityThreshold = NAV_INDICATOR_VISIBILITY_THRESHOLD,
++    )
+ 
+     /** Selects [navIndicator] for the leading edge and [navIndicatorTrail] for the trailing edge. */
+     @Stable
+-    fun <T> edgeSpring(leading: Boolean): SpringSpec<T> = if (leading) navIndicator() else navIndicatorTrail()
++    fun edgeSpring(leading: Boolean): SpringSpec<Float> = if (leading) navIndicator() else navIndicatorTrail()
+ 
+     /** Spring for the navigation indicator fill entering a press. */
+     @Stable
+diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
+index 6fb93925..6de23c42 100644
+--- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
++++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
+@@ -201,6 +201,7 @@ internal fun GlassPopupSurface(
+     onMeasured: ((Size) -> Unit)? = null,
+     interactive: Boolean = true,
+     scrollable: Boolean = false,
++    catchOutsideTaps: Boolean = true,
+     content: @Composable ColumnScope.() -> Unit,
+ ) {
+     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
+@@ -213,27 +214,29 @@ internal fun GlassPopupSurface(
+     }
+     val windowInfo = LocalWindowInfo.current
+     val hostOrigin = remember { mutableStateOf(Offset.Zero) }
+-    Box(
+-        modifier = Modifier
+-            .fillMaxSize()
+-            .pointerInput(Unit) {
+-                awaitEachGesture {
+-                    val down = awaitFirstDown(requireUnconsumed = false)
+-                    down.consume()
+-                    while (true) {
+-                        val event = awaitPointerEvent(PointerEventPass.Initial)
+-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+-                        // System cancellation is a consumed up event, not an outside release.
+-                        val released = change.changedToUp()
+-                        change.consume()
+-                        if (!change.pressed) {
+-                            if (released) currentOnDismissRequest()
+-                            break
++    if (catchOutsideTaps) {
++        Box(
++            modifier = Modifier
++                .fillMaxSize()
++                .pointerInput(Unit) {
++                    awaitEachGesture {
++                        val down = awaitFirstDown(requireUnconsumed = false)
++                        down.consume()
++                        while (true) {
++                            val event = awaitPointerEvent(PointerEventPass.Initial)
++                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
++                            // System cancellation is a consumed up event, not an outside release.
++                            val released = change.changedToUp()
++                            change.consume()
++                            if (!change.pressed) {
++                                if (released) currentOnDismissRequest()
++                                break
++                            }
+                         }
+                     }
+-                }
+-            },
+-    )
++                },
++        )
++    }
+ 
+     val density = LocalDensity.current
+     val shadowOutsets = remember(visuals.shadow, density) {
+diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassTransformPopup.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassTransformPopup.kt
+index 4e3be967..41874374 100644
+--- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassTransformPopup.kt
++++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassTransformPopup.kt
+@@ -4,9 +4,10 @@
+ package top.yukonga.miuix.kmp.glass
+ 
+ import androidx.compose.animation.core.Animatable
++import androidx.compose.animation.core.MutableTransitionState
+ import androidx.compose.animation.core.animateFloat
+ import androidx.compose.animation.core.animateFloatAsState
+-import androidx.compose.animation.core.updateTransition
++import androidx.compose.animation.core.rememberTransition
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxScope
+ import androidx.compose.foundation.layout.ColumnScope
+@@ -621,9 +622,12 @@ fun BoxScope.GlassTransformPopup(
+     gap: Dp = 0.dp,
+     contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+     onMeasured: ((Size) -> Unit)? = null,
++    onDismissFinished: (() -> Unit)? = null,
+     content: @Composable ColumnScope.() -> Unit,
+ ) {
+-    val transition = updateTransition(show, label = "glassTransformPopup")
++    val visibility = remember { MutableTransitionState(false) }
++    visibility.targetState = show
++    val transition = rememberTransition(visibility, label = "glassTransformPopup")
+     val bounds = transition.animateFloat(
+         transitionSpec = { GlassMotion.transformBounds(targetState) },
+         label = "glassTransformBounds",
+@@ -651,11 +655,15 @@ fun BoxScope.GlassTransformPopup(
+         animationSpec = GlassMotion.secondaryPopupMask(stacked),
+         label = "glassTransformMask",
+     )
+-    val active by remember(show, bounds, center) {
+-        computedStateOf {
+-            show ||
+-                bounds.value > GlassMotion.TRANSFORM_VISIBILITY_THRESHOLD ||
+-                center.value > GlassMotion.TRANSFORM_VISIBILITY_THRESHOLD
++    val active = show || visibility.currentState || !visibility.isIdle
++    val onFinished by rememberUpdatedState(onDismissFinished)
++    var hasOpened by remember { mutableStateOf(false) }
++    LaunchedEffect(show, active) {
++        if (show) {
++            hasOpened = true
++        } else if (!active && hasOpened) {
++            hasOpened = false
++            onFinished?.invoke()
+         }
+     }
+     val backProgress = rememberGlassPopupBackProgress(
+@@ -871,6 +879,7 @@ fun BoxScope.GlassTransformPopup(
+         onMeasured = onMeasured,
+         interactive = isTransformPopupInteractive(show, stacked),
+         scrollable = true,
++        catchOutsideTaps = show,
+         content = content,
+     )
+ 
+diff --git a/miuix-glass/src/commonTest/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationDragTest.kt b/miuix-glass/src/commonTest/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationDragTest.kt
+index cba4eff7..12271691 100644
+--- a/miuix-glass/src/commonTest/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationDragTest.kt
++++ b/miuix-glass/src/commonTest/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationDragTest.kt
+@@ -72,13 +72,13 @@ class GlassNavigationDragTest {
+             val from = if (forward) inset else inset + 3f * slot
+             val to = if (forward) inset + 3f * slot else inset
+             val left = TargetBasedAnimation(
+-                GlassMotion.edgeSpring<Float>(!forward),
++                GlassMotion.edgeSpring(!forward),
+                 Float.VectorConverter,
+                 from,
+                 to,
+             )
+             val right = TargetBasedAnimation(
+-                GlassMotion.edgeSpring<Float>(forward),
++                GlassMotion.edgeSpring(forward),
+                 Float.VectorConverter,
+                 from + chipWidth,
+                 to + chipWidth,
+diff --git a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt
+index d7fec5e0..79cddc5a 100644
+--- a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt
++++ b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/core/NavDisplay.kt
+@@ -375,6 +375,7 @@ private fun NavDisplayLayout(
+     transition: NavTransition,
+     effects: NavDisplayEffects,
+     hostContext: NavTransitionHostContext,
++    enablePredictiveBack: Boolean,
+     modifier: Modifier = Modifier,
+ ) {
+     val presentation = rememberNavPresentation(backStack.lastIndex)
+@@ -523,6 +524,25 @@ private fun NavDisplayLayout(
+     // an older delayed terminal callback making a newer active session appear idle.
+     val predictiveBackOwnership = remember { PredictiveBackOwnership() }
+     val predictiveBackSessions = remember { mutableMapOf<Long, PredictiveBackSession>() }
++    val commitBack: () -> Unit = {
++        val previousKeys = backStack.toList()
++        currentOnBack.value()
++        if (backStack.toList() == previousKeys) {
++            // A product guard or confirmation may decline the pop. No target changed, so
++            // settle the driver back to the current top and clear the gesture context.
++            presentation.pendingSettleVelocity = 0f
++            backScope.launch {
++                presentation.trackSettle(phase = NavSettlePhase.Cancel, releaseVelocity = 0f) { onFrame ->
++                    presentation.animatedTop.settleCancel(
++                        target = topIndex.toFloat(),
++                        spec = topMotion.cancel,
++                        onFrame = onFrame,
++                    )
++                }
++                presentation.gesture = null
++            }
++        }
++    }
+     val cancelPredictiveBack: (Long) -> Unit = cancel@{ sessionId ->
+         val session = predictiveBackSessions.remove(sessionId) ?: return@cancel
+         // A delayed terminal callback from an older session must not settle or release the
+@@ -542,6 +562,7 @@ private fun NavDisplayLayout(
+     }
+     PredictiveBackHandlerWithSessions(
+         enabled = backStack.size > 1,
++        progressEnabled = enablePredictiveBack,
+         onProgress = { sessionId, events ->
+             val session = PredictiveBackSession(ownershipLease = predictiveBackOwnership.acquire())
+             predictiveBackSessions[sessionId] = session
+@@ -586,7 +607,7 @@ private fun NavDisplayLayout(
+             if (sessionId == null) {
+                 // A bare completion (Desktop ESC / programmatic back) is discrete and must commit
+                 // regardless of any pointer-dismiss gesture currently stored in presentation.
+-                currentOnBack.value()
++                commitBack()
+                 return@commit
+             }
+             val session = predictiveBackSessions[sessionId] ?: return@commit
+@@ -606,7 +627,7 @@ private fun NavDisplayLayout(
+                 // gesture left the float mid-flight. The gesture context stays frozen through the
+                 // settle and is cleared when the leaving entry unloads.
+                 try {
+-                    currentOnBack.value()
++                    commitBack()
+                 } finally {
+                     predictiveBackOwnership.release(session.ownershipLease)
+                 }
+@@ -695,7 +716,6 @@ private fun NavDisplayLayout(
+     val density = LocalDensity.current
+ 
+     val externalGestureOwnershipProvider = remember(predictiveBackOwnership) { { predictiveBackOwnership.generation } }
+-    val onCommitBack = remember { { currentOnBack.value() } }
+     val onCancelSwipe = remember { {} }
+     val onSwipeGesture = remember(presentation) { { g: NavGesture? -> presentation.gesture = g } }
+ 
+@@ -730,7 +750,7 @@ private fun NavDisplayLayout(
+                 motion = topMotion,
+                 settleSink = presentation,
+                 externalGestureOwnership = externalGestureOwnershipProvider,
+-                onCommit = onCommitBack,
++                onCommit = commitBack,
+                 onCancel = onCancelSwipe,
+                 onGesture = onSwipeGesture,
+             ),
+@@ -1102,6 +1122,8 @@ private fun NavEntryHost(
+  * @param onBack callback for a system/predictive back; defaults to popping the last entry.
+  * @param transition the global default [NavTransition]; per-route overrides win.
+  * @param effects orthogonal visual effects (corner clip / dim / input blocking).
++ * @param enablePredictiveBack whether the route follows system Back gesture progress.
++ *   When disabled, completing Back still pops the route through its normal transition.
+  * @param content the route-registration DSL block.
+  */
+ @Composable
+@@ -1111,6 +1133,7 @@ fun NavDisplay(
+     onBack: () -> Unit = { backStack.removeLastOrNull() },
+     transition: NavTransition = NavTransitions.MiuixDefault,
+     effects: NavDisplayEffects = NavDisplayEffects(),
++    enablePredictiveBack: Boolean = true,
+     content: NavEntryBuilder.() -> Unit,
+ ) {
+     val registrations = remember(content) { NavEntryBuilder().apply(content).buildRegistrations() }
+@@ -1123,6 +1146,7 @@ fun NavDisplay(
+         transition = transition,
+         effects = effects,
+         sourceTransition = registrations::transitionFor,
++        enablePredictiveBack = enablePredictiveBack,
+     )
+ }
+ 
+@@ -1134,6 +1158,7 @@ fun NavDisplay(
+  * @param onBack callback for a system/predictive back; defaults to [NavController.pop].
+  * @param transition the global default [NavTransition]; per-route overrides win.
+  * @param effects orthogonal visual effects.
++ * @param enablePredictiveBack whether the route follows system Back gesture progress.
+  * @param content the route-registration DSL block.
+  */
+ @Composable
+@@ -1144,6 +1169,7 @@ fun NavDisplay(
+     onBack: () -> Unit = { navController.pop() },
+     transition: NavTransition = NavTransitions.MiuixDefault,
+     effects: NavDisplayEffects = NavDisplayEffects(),
++    enablePredictiveBack: Boolean = true,
+     content: NavEntryBuilder.() -> Unit,
+ ) {
+     NavDisplay(
+@@ -1152,6 +1178,7 @@ fun NavDisplay(
+         onBack = onBack,
+         transition = transition,
+         effects = effects,
++        enablePredictiveBack = enablePredictiveBack,
+         content = content,
+     )
+ }
+@@ -1178,6 +1205,7 @@ internal fun NavDisplay(
+     transition: NavTransition = NavTransitions.MiuixDefault,
+     effects: NavDisplayEffects = NavDisplayEffects(),
+     sourceTransition: ((NavKey, NavTransition) -> NavTransition?)? = null,
++    enablePredictiveBack: Boolean = true,
+ ) {
+     require(backStack.isNotEmpty()) { "NavDisplay back stack cannot be empty" }
+     val currentProvider = rememberUpdatedState(entryProvider)
+@@ -1208,6 +1236,7 @@ internal fun NavDisplay(
+             transition = boundTransition,
+             effects = effects,
+             hostContext = hostContext,
++            enablePredictiveBack = enablePredictiveBack,
+             modifier = modifier,
+         )
+     }
+diff --git a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/PredictiveBackHandler.kt b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/PredictiveBackHandler.kt
+index b9eaec83..acf22d65 100644
+--- a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/PredictiveBackHandler.kt
++++ b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/PredictiveBackHandler.kt
+@@ -112,6 +112,7 @@ fun PredictiveBackHandler(
+ @Composable
+ internal fun PredictiveBackHandlerWithSessions(
+     enabled: Boolean,
++    progressEnabled: Boolean = true,
+     onProgress: suspend (sessionId: Long, events: Flow<NavBackEvent>) -> Unit,
+     onCommit: (sessionId: Long?) -> Unit,
+     onCancel: (sessionId: Long) -> Unit,
+@@ -124,6 +125,7 @@ internal fun PredictiveBackHandlerWithSessions(
+     val handler = remember(dispatcher, scope) { NavigationEventFlowAdapter(scope) }
+     SideEffect {
+         handler.isBackEnabled = enabled
++        handler.progressEnabled = progressEnabled
+         handler.currentOnProgress = onProgress
+         handler.currentOnCommit = onCommit
+         handler.currentOnCancel = onCancel
+@@ -158,6 +160,7 @@ internal class NavigationEventFlowAdapter(
+     isBackEnabled = false,
+     isForwardEnabled = false,
+ ) {
++    var progressEnabled: Boolean = true
+     var currentOnProgress: suspend (sessionId: Long, events: Flow<NavBackEvent>) -> Unit = { _, _ -> }
+     var currentOnCommit: (sessionId: Long?) -> Unit = {}
+     var currentOnCancel: (sessionId: Long) -> Unit = {}
+@@ -178,6 +181,8 @@ internal class NavigationEventFlowAdapter(
+     override fun onBackCancelled() = handleBackCancelled()
+ 
+     internal fun handleBackStarted(event: NavigationEvent) {
++        // Keep the handler registered and treat a completed Back as a discrete pop.
++        if (!progressEnabled) return
+         val sessionId = ++nextSessionId
+         val ch = Channel<NavBackEvent>(capacity = Channel.UNLIMITED)
+         channel = ch
+diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt
+index b99ef2bf..a608fe37 100644
+--- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt
++++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt
+@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
+ import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.Dp
+@@ -137,6 +138,8 @@ fun PullToRefresh(
+     isRefreshing: Boolean,
+     onRefresh: () -> Unit,
+     modifier: Modifier = Modifier,
++    enabled: Boolean = true,
++    pushContent: Boolean = true,
+     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
+     contentPadding: PaddingValues = PaddingValues(0.dp),
+     topAppBarScrollBehavior: ScrollBehavior? = null,
+@@ -145,11 +148,13 @@ fun PullToRefresh(
+     refreshTexts: List<String> = PullToRefreshDefaults.refreshTexts,
+     refreshTextStyle: TextStyle = PullToRefreshDefaults.refreshTextStyle,
+     onPullProgress: ((Float) -> Unit)? = null,
++    showSuccessOnCompletion: Boolean = true,
+     content: @Composable () -> Unit,
+ ) {
+     val coroutineScope = rememberCoroutineScope()
+     val overScrollState = LocalOverScrollState.current
+-    val currentOnRefresh by rememberUpdatedState(onRefresh)
++    val currentEnabled by rememberUpdatedState(enabled)
++    val currentOnRefresh by rememberUpdatedState({ if (enabled) onRefresh() })
+     val currentIsRefreshing by rememberUpdatedState(isRefreshing)
+     // Level reader for long-lived closures; capturing the raw Boolean would freeze it.
+     val isRefreshingNow: () -> Boolean = remember { { currentIsRefreshing } }
+@@ -191,6 +196,7 @@ fun PullToRefresh(
+                 pullToRefreshState,
+                 topAppBarScrollBehavior,
+                 overScrollState,
++                enabled = { currentEnabled },
+             )
+         }
+ 
+@@ -203,7 +209,7 @@ fun PullToRefresh(
+             awaitPointerEventScope {
+                 while (true) {
+                     val event = awaitPointerEvent()
+-                    val active = when (event.type) {
++                    val active = currentEnabled && when (event.type) {
+                         PointerEventType.PanStart, PointerEventType.PanMove -> true
+                         PointerEventType.PanEnd -> false
+                         PointerEventType.Scroll -> pullToRefreshState.isGestureActive
+@@ -216,7 +222,7 @@ fun PullToRefresh(
+                             (pullToRefreshState.refreshState == RefreshState.Pulling || pullToRefreshState.refreshState == RefreshState.ThresholdReached)
+                         ) {
+                             coroutineScope.launch {
+-                                pullToRefreshState.handlePointerRelease(currentOnRefresh, isRefreshingNow)
++                                pullToRefreshState.handlePointerRelease(currentOnRefresh, isRefreshingNow, canRefresh = { currentEnabled })
+                             }
+                         }
+                     }
+@@ -238,17 +244,26 @@ fun PullToRefresh(
+             Modifier.offset { IntOffset(0, contentPadding.calculateTopPadding().roundToPx()) }
+         }
+ 
++        val header: @Composable () -> Unit = {
++            RefreshHeader(
++                pullToRefreshState = pullToRefreshState,
++                circleSize = circleSize,
++                color = color,
++                refreshTexts = refreshTexts,
++                refreshTextStyle = refreshTextStyle,
++                showSuccessOnCompletion = showSuccessOnCompletion,
++                modifier = headerModifier,
++            )
++        }
+         Box(modifier = boxModifier) {
+-            Column {
+-                RefreshHeader(
+-                    pullToRefreshState = pullToRefreshState,
+-                    circleSize = circleSize,
+-                    color = color,
+-                    refreshTexts = refreshTexts,
+-                    refreshTextStyle = refreshTextStyle,
+-                    modifier = headerModifier,
+-                )
++            if (pushContent) {
++                Column {
++                    header()
++                    content()
++                }
++            } else {
+                 content()
++                header()
+             }
+         }
+     }
+@@ -517,14 +532,14 @@ class PullToRefreshState(
+     }
+ 
+     /** Handles the pointer release event to either trigger a refresh or rebound the indicator. */
+-    internal suspend fun handlePointerRelease(onRefresh: () -> Unit, isRefreshingNow: () -> Boolean) {
++    internal suspend fun handlePointerRelease(onRefresh: () -> Unit, isRefreshingNow: () -> Boolean, canRefresh: () -> Boolean = { true }) {
+         if (isProcessingRelease || isRefreshing || isRebounding) return
+         // Cleared only by the launch that owns the release: a release racing an in-flight rebound
+         // early-returns above, and a pre-guard clear would erase a catch's isTouching and fire onRefresh.
+         isTouching = false
+         isProcessingRelease = true
+         try {
+-            if (dragOffset > 0f && dragOffset >= triggerProgressOffset) {
++            if (canRefresh() && dragOffset > 0f && dragOffset >= triggerProgressOffset) {
+                 // If pulled past threshold, will then call startRefreshing().
+                 startRefreshing(onRefresh, isRefreshingNow)
+             } else {
+@@ -649,8 +664,10 @@ private fun createPullToRefreshConnection(
+     pullToRefreshState: PullToRefreshState,
+     topAppBarScrollBehavior: ScrollBehavior?,
+     overScrollState: OverScrollState,
++    enabled: () -> Boolean,
+ ): NestedScrollConnection = object : NestedScrollConnection {
+     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
++        if (!enabled()) return topAppBarScrollBehavior?.nestedScrollConnection?.onPreScroll(available, source) ?: Offset.Zero
+         when (pullToRefreshState.refreshState) {
+             RefreshState.Idle -> {
+                 val consumedByAppBar = topAppBarScrollBehavior?.nestedScrollConnection?.onPreScroll(available, source) ?: Offset.Zero
+@@ -662,7 +679,7 @@ private fun createPullToRefreshConnection(
+             }
+ 
+             RefreshState.RefreshComplete, RefreshState.Refreshing -> {
+-                return available
++                return topAppBarScrollBehavior?.nestedScrollConnection?.onPreScroll(available, source) ?: Offset.Zero
+             }
+ 
+             else -> {
+@@ -675,9 +692,10 @@ private fun createPullToRefreshConnection(
+     }
+ 
+     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
++        if (!enabled()) return topAppBarScrollBehavior?.nestedScrollConnection?.onPostScroll(consumed, available, source) ?: Offset.Zero
+         when (pullToRefreshState.refreshState) {
+             RefreshState.RefreshComplete, RefreshState.Refreshing -> {
+-                return available
++                return topAppBarScrollBehavior?.nestedScrollConnection?.onPostScroll(consumed, available, source) ?: Offset.Zero
+             }
+ 
+             else -> {
+@@ -693,13 +711,22 @@ private fun createPullToRefreshConnection(
+     }
+ 
+     override suspend fun onPreFling(available: Velocity): Velocity {
+-        if (pullToRefreshState.refreshState != RefreshState.Idle) {
++        if (!enabled()) return Velocity.Zero
++        if (pullToRefreshState.refreshState == RefreshState.Pulling ||
++            pullToRefreshState.refreshState == RefreshState.ThresholdReached
++        ) {
+             return available
+         }
+         return Velocity.Zero
+     }
+ 
+     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
++        if (!enabled()) return topAppBarScrollBehavior?.nestedScrollConnection?.onPostFling(consumed, available) ?: Velocity.Zero
++        if (pullToRefreshState.refreshState == RefreshState.Refreshing ||
++            pullToRefreshState.refreshState == RefreshState.RefreshComplete
++        ) {
++            return topAppBarScrollBehavior?.nestedScrollConnection?.onPostFling(consumed, available) ?: Velocity.Zero
++        }
+         if (pullToRefreshState.refreshState != RefreshState.Idle) {
+             // Ensure the indicator cancels and rebounds to zero.
+             if (
+@@ -732,6 +759,7 @@ private fun RefreshHeader(
+     color: Color,
+     refreshTexts: List<String>,
+     refreshTextStyle: TextStyle,
++    showSuccessOnCompletion: Boolean,
+     modifier: Modifier = Modifier,
+ ) {
+     val hapticFeedback = LocalHapticFeedback.current
+@@ -742,7 +770,7 @@ private fun RefreshHeader(
+         }
+     }
+ 
+-    val refreshText by remember(pullToRefreshState, refreshTexts) {
++    val refreshText by remember(pullToRefreshState, refreshTexts, showSuccessOnCompletion) {
+         computedStateOf {
+             when (pullToRefreshState.refreshState) {
+                 RefreshState.Idle -> ""
+@@ -755,7 +783,7 @@ private fun RefreshHeader(
+ 
+                 RefreshState.Refreshing -> refreshTexts.getOrElse(2) { "" }
+ 
+-                RefreshState.RefreshComplete -> refreshTexts.getOrElse(3) { "" }
++                RefreshState.RefreshComplete -> refreshTexts.getOrElse(if (showSuccessOnCompletion) 3 else 2) { "" }
+             }
+         }
+     }
+@@ -793,13 +821,15 @@ private fun RefreshHeader(
+             pullToRefreshState = pullToRefreshState,
+             circleSize = circleSize,
+             color = color,
++            showSuccessOnCompletion = showSuccessOnCompletion,
+             modifier = Modifier.then(RefreshHeightModifier(pullToRefreshState, circleSize)),
+         )
+         Text(
+             text = refreshText,
+             style = refreshTextStyle,
+             color = color,
+-            modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = refreshTextAlpha },
++            textAlign = TextAlign.Center,
++            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).graphicsLayer { alpha = refreshTextAlpha },
+         )
+     }
+ }
+@@ -851,6 +881,7 @@ private fun RefreshIndicator(
+     pullToRefreshState: PullToRefreshState,
+     circleSize: Dp,
+     color: Color,
++    showSuccessOnCompletion: Boolean,
+     modifier: Modifier = Modifier,
+ ) {
+     Box(
+@@ -913,13 +944,18 @@ private fun RefreshIndicator(
+                 }
+ 
+                 RefreshState.RefreshComplete -> {
+-                    drawRefreshCompleteIndicator(
+-                        center,
+-                        indicatorRadiusPx,
+-                        ringStrokeWidthPx,
+-                        color,
+-                        pullToRefreshState.refreshCompleteAnimProgress,
+-                    )
++                    val progress = pullToRefreshState.refreshCompleteAnimProgress
++                    if (showSuccessOnCompletion) {
++                        drawRefreshCompleteIndicator(center, indicatorRadiusPx, ringStrokeWidthPx, color, progress)
++                    } else {
++                        drawRefreshingIndicator(
++                            center,
++                            indicatorRadiusPx,
++                            ringStrokeWidthPx,
++                            color.copy(alpha = color.alpha * (1f - progress)),
++                            0f,
++                        )
++                    }
+                 }
+             }
+         }

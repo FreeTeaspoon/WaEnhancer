@@ -1,11 +1,10 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
 import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.net.toUri
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,36 +22,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.freeteaspoon.wppenhacer.App
 import com.freeteaspoon.wppenhacer.R
-import com.freeteaspoon.wppenhacer.utils.RealPathUtil
 import com.freeteaspoon.wppenhacer.utils.WhatsAppContactPickerLauncher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import java.io.File
 
 @Composable
 internal fun PreferencePageScreen(
@@ -80,6 +66,8 @@ internal fun PreferencePageScreen(
     var pendingFileKey by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingContactsKey by rememberSaveable { mutableStateOf<String?>(null) }
     var afterDismiss by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showStorageDialog by remember { mutableStateOf(false) }
+    var openStorageSettingsAfterDismiss by remember { mutableStateOf(false) }
     val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val spec = state.specs.firstOrNull { it.key == pendingFileKey }
         if (uri != null && spec != null) fileModel.importPreference(spec, uri)
@@ -136,7 +124,7 @@ internal fun PreferencePageScreen(
                             },
                             onPut = {
                                 if (spec.key in setOf("downloadstatus", "downloadviewonce") && it == true && !android.os.Environment.isExternalStorageManager()) {
-                                    (context as? android.app.Activity)?.let(App::showRequestStoragePermission)
+                                    showStorageDialog = true
                                 } else controller.put(spec, it)
                             },
                             onNavigate = onNavigate,
@@ -192,6 +180,31 @@ internal fun PreferencePageScreen(
     }
     ManagerOperationHost(fileModel.operation)
     stickerModel?.let { StickerRestoreDialogs(it) }
+    Os4Dialog(
+        show = showStorageDialog,
+        title = stringResource(R.string.storage_permission),
+        summary = stringResource(R.string.permission_storage),
+        onDismissRequest = { showStorageDialog = false },
+        onDismissFinished = {
+            if (openStorageSettingsAfterDismiss) {
+                openStorageSettingsAfterDismiss = false
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        "package:${context.packageName}".toUri(),
+                    ),
+                )
+            }
+        },
+    ) {
+        ManagerDialogActions(
+            onCancel = { showStorageDialog = false },
+            confirmText = stringResource(R.string.allow),
+        ) {
+            openStorageSettingsAfterDismiss = true
+            showStorageDialog = false
+        }
+    }
 }
 
 @Composable
@@ -229,7 +242,7 @@ private fun PreferenceSpecRow(
             if (spec.entries.isEmpty()) {
                 ArrowPreference(title, titleColor = titleColor, summary = summary, enabled = enabled, onClick = onEdit)
             } else {
-                OverlayDropdownPreference(
+                GlassPicker(
                     title = title,
             titleColor = titleColor,
                     summary = summary,
@@ -257,13 +270,12 @@ private fun PreferenceSpecRow(
             if (entries.isEmpty()) {
                 ArrowPreference(title, titleColor = titleColor, summary = summary, enabled = enabled, onClick = onEdit)
             } else {
-                OverlayDropdownPreference(
+                GlassMultiSelect(
                     title = title,
-            titleColor = titleColor,
+                    titleColor = titleColor,
                     summary = summary,
-                    entry = DropdownEntry(entries),
+                    items = entries,
                     enabled = enabled,
-                    collapseOnSelection = false,
                 )
             }
         }
@@ -350,7 +362,7 @@ private fun PreferenceValueDialog(
                 onSave(parsed)
             },
         )
-    } else OverlayDialog(show = show, title = spec.title, summary = spec.summary,
+    } else Os4Dialog(show = show, title = spec.title, summary = spec.summary,
         onDismissRequest = onDismiss, onDismissFinished = onDismissFinished) {
         if (spec.kind == PreferenceKind.FILE) {
             val storageAccess = rememberManagerStorageAccess()
@@ -365,7 +377,7 @@ private fun PreferenceValueDialog(
             }
             var selectedApp by remember { mutableStateOf(0) }
             if (apps.isNotEmpty()) {
-                OverlayDropdownPreference(title = stringResource(R.string.manager_target_app),
+                GlassPicker(title = stringResource(R.string.manager_target_app),
                     items = apps.map { WhatsAppContactPickerLauncher.getPackageLabel(it).toString() }, selectedIndex = selectedApp,
                     onSelectedIndexChange = { selectedApp = it })
                 ArrowPreference(stringResource(R.string.manager_choose_contacts), onClick = { apps.getOrNull(selectedApp)?.let(onChooseContacts) })
@@ -395,16 +407,4 @@ internal fun preferenceSummary(spec: PreferenceSpec, value: Any?): String? {
         else -> null
     }
     return display?.takeIf(String::isNotBlank) ?: spec.summary
-}
-
-@Composable
-private fun ManagerDetailScaffoldWithState(
-    title: String,
-    wide: Boolean,
-    onBack: (() -> Unit)?,
-    listState: LazyListState,
-    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
-) {
-    // Kept separate so search routing can own and restore the target list position.
-    ManagerDetailScaffold(title, wide, onBack, listState = listState, content = content)
 }

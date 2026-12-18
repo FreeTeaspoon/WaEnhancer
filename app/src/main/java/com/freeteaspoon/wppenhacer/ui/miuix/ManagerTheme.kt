@@ -1,9 +1,10 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.SystemBarStyle
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,7 +19,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
-import top.yukonga.miuix.kmp.theme.platformDynamicColors
 
 internal val LocalManagerBlurEnabled = staticCompositionLocalOf { true }
 internal val LocalManagerDarkMode = staticCompositionLocalOf { false }
@@ -34,11 +34,9 @@ internal fun ManagerTheme(
         ManagerThemeMode.DARK -> true
         ManagerThemeMode.LIGHT -> false
     }
-    val systemSeed = if (appearance.useMonet && appearance.accent == ManagerAccent.SYSTEM) {
-        platformDynamicColors(dark).primary
-    } else null
+    // Pass keyColor = null for System color so Miuix reads Android's full Monet palette directly.
     val keyColor = when (appearance.accent) {
-        ManagerAccent.SYSTEM -> systemSeed
+        ManagerAccent.SYSTEM -> null
         ManagerAccent.BLUE -> Color(0xFF3482FF)
         ManagerAccent.PURPLE -> Color(0xFF6750A4)
         ManagerAccent.PINK -> Color(0xFFB0006D)
@@ -77,16 +75,11 @@ internal fun ManagerTheme(
             isDark = dark,
         )
     }
-    val rawColors = controller.currentColors()
-    val colors = remember(rawColors, dark, appearance.pureBlack, appearance.useMonet) {
-        if (appearance.useMonet && dark && appearance.pureBlack) {
-            rawColors.copy(background = Color.Black, surface = Color.Black)
-        } else rawColors
-    }
+    val pureBlackActive = appearance.useMonet && dark && appearance.pureBlack
 
     val activity = LocalActivity.current
     DisposableEffect(activity, dark) {
-        (activity as? androidx.activity.ComponentActivity)?.let {
+        (activity as? ComponentActivity)?.let {
             val bars = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }
             it.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -96,7 +89,7 @@ internal fun ManagerTheme(
         onDispose { }
     }
 
-    MiuixTheme(colors = colors) {
+    val provideContent: @Composable () -> Unit = {
         val platformDensity = LocalDensity.current
         val density = remember(platformDensity, appearance.interfaceScale) {
             Density(
@@ -108,7 +101,19 @@ internal fun ManagerTheme(
             LocalManagerBlurEnabled provides appearance.blurEnabled,
             LocalManagerDarkMode provides dark,
             LocalDensity provides density,
-            content = content,
+            content = { GlassOverlayHost(appearance.blurEnabled, content) },
         )
+    }
+
+    // Keep ThemeController in composition so Glass components read dynamic-color state accurately.
+    // Pure Black overrides only surface so GlassDialog/GlassBottomSheet fallbacks retain contrast.
+    MiuixTheme(controller = controller) {
+        if (pureBlackActive) {
+            val baseColors = MiuixTheme.colorScheme
+            val pureBlackColors = remember(baseColors) { baseColors.copy(surface = Color.Black) }
+            MiuixTheme(colors = pureBlackColors, content = provideContent)
+        } else {
+            provideContent()
+        }
     }
 }

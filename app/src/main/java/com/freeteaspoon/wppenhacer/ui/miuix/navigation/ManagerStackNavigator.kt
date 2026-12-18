@@ -1,11 +1,12 @@
 package com.freeteaspoon.wppenhacer.ui.miuix.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.freeteaspoon.wppenhacer.ui.miuix.GlassMenuPage
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
@@ -24,29 +25,37 @@ internal sealed interface ManagerStackRoute : NavKey {
 internal const val MANAGER_ROOT_ROUTE = "manager-root"
 
 /**
- * Navigation 3-backed manager stack.
+ * Miuix NavDisplay-backed manager stack.
  *
- * The stack is mutated synchronously when a route is requested, so predictive back is registered
- * before the new entry's transition has finished. NavDisplay then owns the enter, pop, cancellation,
- * clipping, dimming, and input-blocking behavior consistently with the other native Miuix apps.
+ * The stack mutates synchronously on accepted route actions, guarded by originating route and
+ * stack membership so rapid taps and stale callbacks cannot push duplicate keys or over-pop.
  */
 @Composable
 internal fun ManagerStackNavigator(
     stack: NavBackStack,
+    enablePredictiveBack: Boolean = true,
     onExitRoot: () -> Unit,
     content: @Composable (screen: String, push: (String) -> Unit, pop: () -> Unit) -> Unit,
 ) {
-    fun push(screen: String) {
-        if ((stack.lastOrNull() as? ManagerStackRoute.Screen)?.encoded != screen) {
-            stack.add(ManagerStackRoute.Screen(screen))
+    fun pushFrom(expectedTop: ManagerStackRoute, screen: String) {
+        if (stack.lastOrNull() != expectedTop) return
+        val target = ManagerStackRoute.Screen(screen)
+        if (stack.none { it == target }) {
+            stack.add(target)
         }
     }
 
-    fun pop() {
+    fun popTop() {
         if (stack.size > 1) {
             stack.removeAt(stack.lastIndex)
         } else {
             onExitRoot()
+        }
+    }
+
+    fun popFrom(expectedTop: ManagerStackRoute) {
+        if (stack.size > 1 && stack.lastOrNull() == expectedTop) {
+            stack.removeAt(stack.lastIndex)
         }
     }
 
@@ -56,12 +65,13 @@ internal fun ManagerStackNavigator(
         else -> NavSwipeDirection.LeftToRight
     }
     val systemCornerRadius = rememberNavSystemCornerRadius()
-    val navCornerRadius = if (androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.width < 600.dp) systemCornerRadius else 0.dp
+    val navCornerRadius = if (LocalWindowInfo.current.containerDpSize.width < 600.dp) systemCornerRadius else 0.dp
 
     NavDisplay(
         backStack = stack,
-        onBack = ::pop,
+        onBack = ::popTop,
         transition = NavTransitions.MiuixDefault,
+        enablePredictiveBack = enablePredictiveBack,
         effects = NavDisplayEffects(
             enableCornerClip = true,
             cornerClipRadius = navCornerRadius,
@@ -72,10 +82,22 @@ internal fun ManagerStackNavigator(
         ),
     ) {
         entry<ManagerStackRoute.Root>(swipeDismiss = swipeBackDirection) {
-            currentContent.value(MANAGER_ROOT_ROUTE, ::push, ::pop)
+            GlassMenuPage(active = stack.lastOrNull() == ManagerStackRoute.Root) {
+                currentContent.value(
+                    MANAGER_ROOT_ROUTE,
+                    { next -> pushFrom(ManagerStackRoute.Root, next) },
+                    ::popTop,
+                )
+            }
         }
         entry<ManagerStackRoute.Screen>(swipeDismiss = swipeBackDirection) { entry ->
-            currentContent.value(entry.encoded, ::push, ::pop)
+            GlassMenuPage(active = stack.lastOrNull() == entry) {
+                currentContent.value(
+                    entry.encoded,
+                    { next -> pushFrom(entry, next) },
+                    { popFrom(entry) },
+                )
+            }
         }
     }
 }

@@ -1,15 +1,35 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import com.freeteaspoon.wppenhacer.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
-import com.freeteaspoon.wppenhacer.R
 
 class ManagerParityTest {
     @get:Rule val rule = createAndroidComposeRule<MiuixMainActivity>()
     private fun text(id: Int) = rule.activity.getString(id)
-    private fun tools() { rule.onNodeWithTag(primaryNavigationTag(2), true).performClick(); rule.waitForIdle() }
+    private fun primaryTab(destination: PrimaryDestination): SemanticsNodeInteraction {
+        val label = text(
+            when (destination) {
+                PrimaryDestination.HOME -> R.string.manager_home
+                PrimaryDestination.FEATURES -> R.string.manager_features
+                PrimaryDestination.TOOLS -> R.string.manager_tools
+            },
+        )
+        val matcher = hasTestTag(primaryNavigationTag(destination.ordinal)) or
+            (hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        return rule.onNode(matcher, useUnmergedTree = true)
+    }
+
+    private fun tools() {
+        primaryTab(PrimaryDestination.TOOLS).performClick()
+        rule.waitForIdle()
+    }
 
     @Test fun fileImportMatchesPlatformStorageAccess() {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(rule.activity)
@@ -49,7 +69,7 @@ class ManagerParityTest {
     }
 
     private fun openFilePreference(key: String) {
-        rule.onNodeWithTag(primaryNavigationTag(1), true).performClick()
+        primaryTab(PrimaryDestination.FEATURES).performClick()
         rule.onNodeWithTag("features-search", true).performTextInput(key)
         val spec = PreferenceRegistry.build(rule.activity).first { it.key == key }
         rule.onNodeWithText(spec.title, true).performClick()
@@ -63,7 +83,7 @@ class ManagerParityTest {
         val previous = prefs.all["custom_filters"] as? Boolean
         try {
             rule.runOnIdle { prefs.edit().putBoolean("custom_filters", false).commit() }
-            rule.onNodeWithTag(primaryNavigationTag(1)).performClick()
+            primaryTab(PrimaryDestination.FEATURES).performClick()
             rule.onNodeWithTag("features-search", true).performTextInput("custom_filters")
             val spec = PreferenceRegistry.build(rule.activity).first { it.key == "custom_filters" }
             rule.onNodeWithText(spec.title, true).performClick()
@@ -82,49 +102,41 @@ class ManagerParityTest {
         }
     }
 
-    @Test fun liquidGlassDragCommitsAfterReversalAndRelease() {
+    @Test fun glassNavigationDragCommitsAfterReversalAndRelease() {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(rule.activity)
-        val keys = listOf(ManagerAppearanceSettings.KEY_FLOATING_NAVIGATION,
-            ManagerAppearanceSettings.KEY_FLOATING_STYLE, ManagerAppearanceSettings.KEY_NAVIGATION_CONTENT)
-        val previous = prefs.all.filterKeys { it in keys }
+        val key = ManagerAppearanceSettings.KEY_NAVIGATION_CONTENT
+        val previous = prefs.getString(key, null)
         try {
             rule.runOnIdle {
-                prefs.edit().putBoolean(ManagerAppearanceSettings.KEY_FLOATING_NAVIGATION, true)
-                    .putString(ManagerAppearanceSettings.KEY_FLOATING_STYLE, ManagerFloatingStyle.LIQUID_GLASS.name)
-                    .putString(ManagerAppearanceSettings.KEY_NAVIGATION_CONTENT, ManagerNavigationContent.ICON_AND_TEXT.name).commit()
+                prefs.edit().putString(key, ManagerNavigationContent.ICON_AND_TEXT.name).commit()
             }
-            rule.onNodeWithTag(primaryNavigationTag(0)).performClick()
+            primaryTab(PrimaryDestination.HOME).performClick()
             rule.waitForIdle()
-            val start = rule.onNodeWithTag(primaryNavigationTag(0)).fetchSemanticsNode().boundsInRoot.center
-            val end = rule.onNodeWithTag(primaryNavigationTag(2)).fetchSemanticsNode().boundsInRoot.center
+            val start = primaryTab(PrimaryDestination.HOME).fetchSemanticsNode().boundsInRoot.center
+            val end = primaryTab(PrimaryDestination.TOOLS).fetchSemanticsNode().boundsInRoot.center
             rule.onRoot().performTouchInput { down(start); moveTo(start + (end - start) * .1f, 300) }
-            rule.onNodeWithTag(primaryNavigationTag(0)).assertIsSelected()
+            primaryTab(PrimaryDestination.HOME).assertIsSelected()
             rule.onRoot().performTouchInput { moveTo(end, 450) }
-            // The native bar previews the pill while held and commits on release.
-            rule.onNodeWithTag(primaryNavigationTag(0)).assertIsSelected()
+            // Native GlassNavigationBar previews the pill while held and commits on release.
+            primaryTab(PrimaryDestination.HOME).assertIsSelected()
             rule.onRoot().performTouchInput { moveTo(start, 450) }
-            rule.onNodeWithTag(primaryNavigationTag(0)).assertIsSelected()
+            primaryTab(PrimaryDestination.HOME).assertIsSelected()
             rule.onRoot().performTouchInput { up() }
-            rule.onNodeWithTag(primaryNavigationTag(0)).assertIsSelected()
+            primaryTab(PrimaryDestination.HOME).assertIsSelected()
             rule.onRoot().performTouchInput { down(start); moveTo(start + (end - start) * .1f, 600); up() }
-            rule.onNodeWithTag(primaryNavigationTag(0)).assertIsSelected()
+            primaryTab(PrimaryDestination.HOME).assertIsSelected()
             rule.onRoot().performTouchInput { down(start); moveTo(end, 600); up() }
-            rule.onNodeWithTag(primaryNavigationTag(2)).assertIsSelected()
+            primaryTab(PrimaryDestination.TOOLS).assertIsSelected()
         } finally {
             rule.runOnIdle {
                 prefs.edit().apply {
-                    keys.forEach(::remove)
-                    previous.forEach { (key, value) -> when (value) {
-                        is Boolean -> putBoolean(key, value)
-                        is String -> putString(key, value)
-                    } }
+                    if (previous == null) remove(key) else putString(key, previous)
                 }.commit()
             }
         }
     }
 
-    @Test fun replacingAppearanceSettingsUpdatesPlatformBackAndKeepsChildRoute() {
-        if (android.os.Build.VERSION.SDK_INT < 34) return
+    @Test fun togglingPredictiveBackAppliesLiveAndKeepsChildRoute() {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(rule.activity)
         val original = prefs.all.mapValues { requireNotNull(it.value) }
         val key = ManagerAppearanceSettings.KEY_PREDICTIVE_BACK
@@ -132,16 +144,14 @@ class ManagerParityTest {
             tools()
             rule.onNodeWithText(text(R.string.manager_appearance), true).performClick()
             rule.waitForIdle()
-            for (enabled in listOf(!(original[key] == true), original[key] == true)) {
+            val initial = original[key] as? Boolean ?: true
+            for (enabled in listOf(!initial, initial)) {
                 val before = rule.activity
                 rule.runOnIdle { PreferenceController(before, prefs).replaceAll(original + (key to enabled)) }
-                rule.waitUntil(10000) { rule.activity !== before }
                 rule.waitForIdle()
+                assertSame("Predictive back updates live without recreating the Activity", before, rule.activity)
                 rule.onNodeWithText(text(R.string.manager_predictive_back), true).assertIsDisplayed()
-                val platformValue = org.lsposed.hiddenapibypass.HiddenApiBypass.invoke(
-                    android.content.pm.ApplicationInfo::class.java, rule.activity.applicationInfo,
-                    "isOnBackInvokedCallbackEnabled") as Boolean
-                org.junit.Assert.assertEquals(enabled, platformValue)
+                assertEquals(enabled, prefs.getBoolean(key, true))
             }
         } finally {
             rule.runOnIdle { PreferenceController(rule.activity, prefs).replaceAll(original) }
@@ -159,11 +169,11 @@ class ManagerParityTest {
         rule.onNodeWithText(text(R.string.manager_theme_mode), true).assertIsDisplayed()
         rule.onNodeWithContentDescription(text(R.string.manager_back), true).performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag(primaryNavigationTag(2), true).assertIsDisplayed()
+        primaryTab(PrimaryDestination.TOOLS).assertIsDisplayed()
     }
 
     @Test fun featureSettingsUseChildRoutesAndReturnToFeatures() {
-        rule.onNodeWithTag(primaryNavigationTag(1), true).performClick()
+        primaryTab(PrimaryDestination.FEATURES).performClick()
         rule.onNodeWithTag("features-search", true).performTextInput("wallpaper_file")
         rule.waitForIdle()
         val spec = PreferenceRegistry.build(rule.activity).first { it.key == "wallpaper_file" }
@@ -179,11 +189,11 @@ class ManagerParityTest {
     @Test fun backDuringTabMotionReturnsToHome() {
         rule.mainClock.autoAdvance = false
         try {
-            rule.onNodeWithTag(primaryNavigationTag(2), true).performClick()
+            primaryTab(PrimaryDestination.TOOLS).performClick()
             rule.mainClock.advanceTimeByFrame()
             systemBack()
             rule.mainClock.advanceTimeBy(1000)
-            rule.onNodeWithTag(primaryNavigationTag(0), true).assertIsSelected()
+            primaryTab(PrimaryDestination.HOME).assertIsSelected()
         } finally {
             rule.mainClock.autoAdvance = true
         }
@@ -199,7 +209,7 @@ class ManagerParityTest {
         rule.waitForIdle()
         rule.onNodeWithContentDescription(text(R.string.manager_back), true).performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag(primaryNavigationTag(2), true).assertIsSelected()
+        primaryTab(PrimaryDestination.TOOLS).assertIsSelected()
     }
 
     @Test fun backImmediatelyAfterChildPopReturnsToHome() {
@@ -212,7 +222,7 @@ class ManagerParityTest {
             rule.mainClock.advanceTimeByFrame()
             systemBack()
             rule.mainClock.advanceTimeBy(1000)
-            rule.onNodeWithTag(primaryNavigationTag(0), true).assertIsSelected()
+            primaryTab(PrimaryDestination.HOME).assertIsSelected()
         } finally {
             rule.mainClock.autoAdvance = true
         }

@@ -79,9 +79,11 @@
         <activity
             android:name=".ui.miuix.MiuixCrashReportActivity"
             android:exported="true"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/NoActionBarTheme" />
 
         <activity
+            android:windowSoftInputMode="adjustResize"
             android:name=".activities.MainActivity"
             android:exported="false"
             android:launchMode="singleTop" />
@@ -100,6 +102,7 @@
             android:theme="@style/AppTheme" />
 
         <activity
+            android:windowSoftInputMode="adjustResize"
             android:name=".activities.CallRecordingSettingsActivity"
             android:theme="@style/Theme.Material3.DynamicColors.DayNight.NoActionBar"
             android:parentActivityName=".activities.MainActivity" />

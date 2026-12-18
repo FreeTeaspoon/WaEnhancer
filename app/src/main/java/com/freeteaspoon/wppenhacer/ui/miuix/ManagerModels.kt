@@ -172,9 +172,9 @@ internal data class ManagerAppearanceSettings(
     val accent: ManagerAccent = ManagerAccent.GREEN,
     val pureBlack: Boolean = false,
     val blurEnabled: Boolean = true,
-    val predictiveBack: Boolean = false,
+    val predictiveBack: Boolean = true,
     val interfaceScale: Float = 1f,
-    val floatingNavigation: Boolean = false,
+    val floatingNavigation: Boolean = true,
     val floatingStyle: ManagerFloatingStyle = ManagerFloatingStyle.MIUIX,
     val navigationContent: ManagerNavigationContent = ManagerNavigationContent.ICON_AND_TEXT,
 ) {
@@ -230,9 +230,9 @@ internal data class ManagerAppearanceSettings(
                 accent = accent,
                 pureBlack = values[KEY_PURE_BLACK] as? Boolean ?: false,
                 blurEnabled = values[KEY_BLUR] as? Boolean ?: true,
-                predictiveBack = values[KEY_PREDICTIVE_BACK] as? Boolean ?: false,
+                predictiveBack = values[KEY_PREDICTIVE_BACK] as? Boolean ?: true,
                 interfaceScale = normalizeScale((values[KEY_SCALE] as? Number)?.toFloat() ?: 1f),
-                floatingNavigation = values[KEY_FLOATING_NAVIGATION] as? Boolean ?: false,
+                floatingNavigation = values[KEY_FLOATING_NAVIGATION] as? Boolean ?: true,
                 floatingStyle = enumValue(values[KEY_FLOATING_STYLE], ManagerFloatingStyle.MIUIX),
                 navigationContent = enumValue(values[KEY_NAVIGATION_CONTENT], ManagerNavigationContent.ICON_AND_TEXT),
             )

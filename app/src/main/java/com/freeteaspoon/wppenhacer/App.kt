@@ -20,7 +20,6 @@ import com.freeteaspoon.wppenhacer.activities.CrashReportActivity
 import com.freeteaspoon.wppenhacer.ui.miuix.MiuixCrashReportActivity
 import com.freeteaspoon.wppenhacer.utils.PreferenceSnapshot
 import com.freeteaspoon.wppenhacer.xposed.utils.Utils
-import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.material.app.LocaleDelegate.Companion.defaultLocale
 import java.io.File
 import java.util.Locale
@@ -44,18 +43,6 @@ class App : ModuleApplication() {
             changeLanguage(this)
         } catch (e: Exception) {
             Utils.showToast("[PREFS] Error accessing app data: ${e.message}")
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            HiddenApiBypass.addHiddenApiExemptions(
-                "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback"
-            )
-            setEnableOnBackInvokedCallback(
-                applicationInfo,
-                sharedPreferences?.getBoolean(
-                    com.freeteaspoon.wppenhacer.ui.miuix.ManagerAppearanceSettings.KEY_PREDICTIVE_BACK,
-                    false
-                ) == true
-            )
         }
     }
 
@@ -100,21 +87,6 @@ class App : ModuleApplication() {
     }
 
     companion object {
-
-        fun setEnableOnBackInvokedCallback(
-            appInfo: android.content.pm.ApplicationInfo,
-            enable: Boolean
-        ) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
-            runCatching {
-                val method = android.content.pm.ApplicationInfo::class.java.getDeclaredMethod(
-                    "setEnableOnBackInvokedCallback",
-                    Boolean::class.javaPrimitiveType
-                )
-                method.isAccessible = true
-                method.invoke(appInfo, enable)
-            }
-        }
 
         @JvmField
         var instance: App? = null

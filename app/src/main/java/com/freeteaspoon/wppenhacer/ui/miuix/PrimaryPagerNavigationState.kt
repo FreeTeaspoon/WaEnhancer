@@ -1,11 +1,13 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.MutatePriority
+import android.animation.ValueAnimator
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -44,7 +47,9 @@ internal class PrimaryPagerNavigationState(
             try {
                 if (animationsEnabled) {
                     pagerState.springAnimateToPage(page)
-                } else pagerState.scrollToPage(page)
+                } else {
+                    pagerState.scrollToPage(page)
+                }
             } finally {
                 if (currentRequest == request) {
                     navigatingTo = null
@@ -79,4 +84,29 @@ internal fun rememberPrimaryPagerNavigationState(
     scope: CoroutineScope = rememberCoroutineScope(),
 ): PrimaryPagerNavigationState = remember(pagerState, animationsEnabled, rootTabBack, scope) {
     PrimaryPagerNavigationState(pagerState, scope, animationsEnabled, rootTabBack)
+}
+
+/** Tracks Android's animator-duration setting so pager navigation snaps when animations are off. */
+@Composable
+internal fun rememberSystemAnimationsEnabled(): Boolean {
+    val context = LocalContext.current
+    var enabled by remember(context) { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
+    DisposableEffect(context) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                enabled = ValueAnimator.areAnimatorsEnabled()
+            }
+        }
+        val registered = runCatching {
+            context.contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                false,
+                observer,
+            )
+        }.isSuccess
+        onDispose {
+            if (registered) runCatching { context.contentResolver.unregisterContentObserver(observer) }
+        }
+    }
+    return enabled
 }

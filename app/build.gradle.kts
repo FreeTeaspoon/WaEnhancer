@@ -10,10 +10,10 @@ plugins {
     alias(libs.plugins.kspPlugin)
 }
 
-val gitHash: String = providers.exec {
+val gitHash = providers.gradleProperty("waGitHash").orElse(providers.exec {
     commandLine("git", "rev-parse", "HEAD")
     isIgnoreExitValue = true
-}.standardOutput.asText.map { it.trim().uppercase(Locale.getDefault()).substring(0,8) }.getOrElse("UNKNOWN")
+}.standardOutput.asText).map { it.trim().take(8).uppercase(Locale.ROOT).ifEmpty { "UNKNOWN" } }.get()
 
 val githubRepository = "FreeTeaspoon/WaEnhancer"
 val githubRepositoryUrl = "https://github.com/$githubRepository"
@@ -21,7 +21,7 @@ val githubRepositoryUrl = "https://github.com/$githubRepository"
 android {
     namespace = "com.freeteaspoon.wppenhacer"
     //noinspection GradleDependency
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     ndkVersion = "28.2.13676358"
 
     flavorDimensions += "version"
@@ -229,6 +229,7 @@ dependencies {
     implementation(libs.arscblamer)
     implementation(libs.markwon.core)
     implementation(libs.miuix.ui)
+    implementation(libs.miuix.glass)
     implementation(libs.miuix.icons)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.blur)

@@ -1,5 +1,10 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import android.app.Application
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +30,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 internal sealed interface StickerRestoreStep {
@@ -98,7 +101,9 @@ internal fun StickerRestoreDialogs(model: StickerRestoreViewModel) {
     val step by model.step.collectAsStateWithLifecycle()
     val context = LocalContext.current
     ManagerOperationHost(model.operation)
-    val current = step
+    var retained by remember { mutableStateOf(step) }
+    if (step != null) SideEffect { retained = step }
+    val current = step ?: retained
     val title = when (current) {
         is StickerRestoreStep.ChooseApp -> R.string.select_whatsapp_app
         is StickerRestoreStep.ChooseAccount -> R.string.restore_stickers_choose_account
@@ -112,7 +117,8 @@ internal fun StickerRestoreDialogs(model: StickerRestoreViewModel) {
         is StickerRestoreStep.Message -> current.detail?.let { stringResource(current.text, it) } ?: stringResource(current.text)
         else -> null
     }
-    OverlayDialog(show = current != null, title = stringResource(title), summary = summary,
+    Os4Dialog(show = step != null, title = stringResource(title), summary = summary,
+        onDismissFinished = { if (step == null) retained = null },
         onDismissRequest = model::dismiss) {
         when (current) {
             is StickerRestoreStep.ChooseApp -> current.apps.forEach { accounts ->
@@ -129,19 +135,29 @@ internal fun StickerRestoreDialogs(model: StickerRestoreViewModel) {
                     onClick = { model.preview(target) })
             }
             is StickerRestoreStep.Confirm -> ManagerDialogActions(model::dismiss, stringResource(R.string.restore_stickers_confirm)) {
-                model.restore(current.target)
+                if (step === current) model.restore(current.target)
             }
             is StickerRestoreStep.Done -> {
                 val launch = if (current.target.userId == 0) {
                     context.packageManager.getLaunchIntentForPackage(current.target.packageName)
                 } else null
-                if (launch == null) TextButton(stringResource(android.R.string.ok), model::dismiss, Modifier.fillMaxWidth())
+                if (launch == null) GlassAction(
+                    text = stringResource(android.R.string.ok),
+                    onClick = model::dismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    role = GlassDialogButtonRole.Primary,
+                )
                 else ManagerDialogActions(model::dismiss, stringResource(R.string.restore_stickers_open_whatsapp)) {
                     model.dismiss()
                     runCatching { context.startActivity(launch) }
                 }
             }
-            is StickerRestoreStep.Message -> TextButton(stringResource(android.R.string.ok), model::dismiss, Modifier.fillMaxWidth())
+            is StickerRestoreStep.Message -> GlassAction(
+                text = stringResource(android.R.string.ok),
+                onClick = model::dismiss,
+                modifier = Modifier.fillMaxWidth(),
+                role = GlassDialogButtonRole.Primary,
+            )
             null -> Spacer(Modifier.height(0.dp))
         }
     }

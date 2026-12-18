@@ -1,8 +1,12 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -13,20 +17,34 @@ enum class PageStart {
     Viewport, // Centered state, full-bleed content or documented hero layout.
 }
 
+private class StaticPageEntry(
+    val key: Any?,
+    val content: @Composable LazyItemScope.() -> Unit,
+)
+
 /**
  * Records the list DSL once so the first emitted item determines its top inset.
  * Conditional headings/errors are handled without adding a fake spacer item or
  * changing keys, indices, item scopes, animations or viewport-sized states.
  * Cards/inputs need 12 dp; explicitly marked headings/inset content need none.
+ *
+ * Pages built solely from static [item] blocks (without viewport-sized items) can pack into
+ * a single measured [Column] item so total scroll height is known from frame one and the
+ * scrollbar stays completely steady.
  */
 class MishkaPageContent(build: LazyListScope.() -> Unit) : LazyListScope {
     private val entries = mutableListOf<LazyListScope.() -> Unit>()
+    private val staticEntries = mutableListOf<StaticPageEntry>()
     private var hasFirstItem = false
+    private var hasDynamicOrViewportItems = false
+    var startsWithHeading = false
+        private set
     var topPadding: Dp = 0.dp
         private set
 
     private fun first(contentType: Any?) {
         if (!hasFirstItem) {
+            startsWithHeading = contentType == PageStart.Heading
             topPadding = if (contentType is PageStart) 0.dp else 12.dp
             hasFirstItem = true
         }
@@ -38,6 +56,11 @@ class MishkaPageContent(build: LazyListScope.() -> Unit) : LazyListScope {
         content: @Composable LazyItemScope.() -> Unit,
     ) {
         first(contentType)
+        if (contentType == PageStart.Viewport) {
+            hasDynamicOrViewportItems = true
+        } else if (!hasDynamicOrViewportItems) {
+            staticEntries += StaticPageEntry(key = key, content = content)
+        }
         entries += { item(key = key, contentType = contentType, content = content) }
     }
 
@@ -47,13 +70,34 @@ class MishkaPageContent(build: LazyListScope.() -> Unit) : LazyListScope {
         contentType: (Int) -> Any?,
         itemContent: @Composable LazyItemScope.(Int) -> Unit,
     ) {
+        hasDynamicOrViewportItems = true
         if (count > 0 && !hasFirstItem) first(contentType(0))
         entries += { items(count = count, key = key, contentType = contentType, itemContent = itemContent) }
     }
 
     init { build() }
 
+    val canPackStatic: Boolean
+        get() = !hasDynamicOrViewportItems && staticEntries.isNotEmpty()
+
     val content: LazyListScope.() -> Unit = {
         this@MishkaPageContent.entries.forEach { entry -> entry(this) }
+    }
+
+    val packedContent: LazyListScope.() -> Unit = {
+        if (this@MishkaPageContent.canPackStatic) {
+            val itemsToPack = this@MishkaPageContent.staticEntries
+            item(key = "mishka-static-body") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    itemsToPack.forEachIndexed { index, entry ->
+                        key(entry.key ?: index) {
+                            entry.content(this@item)
+                        }
+                    }
+                }
+            }
+        } else {
+            this@MishkaPageContent.entries.forEach { entry -> entry(this) }
+        }
     }
 }

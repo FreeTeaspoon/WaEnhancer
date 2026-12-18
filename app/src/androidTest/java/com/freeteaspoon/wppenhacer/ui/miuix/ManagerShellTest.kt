@@ -1,14 +1,20 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -23,6 +29,19 @@ class ManagerShellTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MiuixMainActivity>()
 
+    private fun primaryTab(destination: PrimaryDestination): SemanticsNodeInteraction {
+        val label = composeRule.activity.getString(
+            when (destination) {
+                PrimaryDestination.HOME -> R.string.manager_home
+                PrimaryDestination.FEATURES -> R.string.manager_features
+                PrimaryDestination.TOOLS -> R.string.manager_tools
+            },
+        )
+        val matcher = hasTestTag(primaryNavigationTag(destination.ordinal)) or
+            (hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        return composeRule.onNode(matcher, useUnmergedTree = true)
+    }
+
     @Test
     fun threePrimaryDestinationsAreReachable() {
         val activity = composeRule.activity
@@ -34,8 +53,7 @@ class ManagerShellTest {
             ),
         ).forEach { (destination, resource) ->
             val label = activity.getString(resource)
-            val navigationItem = composeRule.onNodeWithTag(primaryNavigationTag(destination.ordinal), useUnmergedTree = true)
-            navigationItem.performClick()
+            primaryTab(destination).performClick()
             composeRule.waitForIdle()
             composeRule.onAllNodesWithText(label, useUnmergedTree = true).onFirst().assertIsDisplayed()
         }
@@ -44,7 +62,7 @@ class ManagerShellTest {
     @Test
     fun featuresTabKeepsSearchInThePage() {
         val activity = composeRule.activity
-        composeRule.onNodeWithTag(primaryNavigationTag(PrimaryDestination.FEATURES.ordinal), useUnmergedTree = true).performClick()
+        primaryTab(PrimaryDestination.FEATURES).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText(activity.getString(R.string.manager_search_features), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText(activity.getString(R.string.manager_customize), useUnmergedTree = true).assertIsDisplayed()
@@ -53,7 +71,7 @@ class ManagerShellTest {
     @Test
     fun featuresSearchFindsPreferencesFromOtherPages() {
         val activity = composeRule.activity
-        composeRule.onNodeWithTag(primaryNavigationTag(PrimaryDestination.FEATURES.ordinal), useUnmergedTree = true).performClick()
+        primaryTab(PrimaryDestination.FEATURES).performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("features-search", useUnmergedTree = true).performTextInput("block calls")
@@ -65,7 +83,7 @@ class ManagerShellTest {
     @Test
     fun tappingAbovePreferenceDialogWaitsForExitAnimation() {
         val title = composeRule.activity.getString(R.string.textonahora)
-        composeRule.onNodeWithTag(primaryNavigationTag(PrimaryDestination.FEATURES.ordinal), useUnmergedTree = true).performClick()
+        primaryTab(PrimaryDestination.FEATURES).performClick()
         composeRule.onNodeWithTag("features-search", useUnmergedTree = true).performTextInput("text_in_hour")
         composeRule.onNodeWithText(title, useUnmergedTree = true).performClick()
         composeRule.waitForIdle()

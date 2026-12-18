@@ -1,20 +1,21 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
-import android.media.MediaMetadataRetriever
 import android.annotation.SuppressLint
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,83 +23,52 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.viewinterop.AndroidView
-import top.yukonga.miuix.kmp.basic.TextField
 import androidx.core.content.FileProvider
-import androidx.core.content.edit
 import androidx.core.net.toUri
-import androidx.preference.PreferenceManager
-import com.freeteaspoon.wppenhacer.App
-import com.freeteaspoon.wppenhacer.BuildConfig
 import com.freeteaspoon.wppenhacer.R
-import com.freeteaspoon.wppenhacer.preference.ThemePreference
-import com.freeteaspoon.wppenhacer.utils.PreferenceSnapshot
-import com.freeteaspoon.wppenhacer.utils.PreferenceSnapshotCodec
 import com.freeteaspoon.wppenhacer.utils.RootDiagnostics
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Ok
 import java.io.File
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 @Composable
 internal fun ManagerAppearanceScreen(
     appearance: ManagerAppearanceSettings,
     controller: PreferenceController,
-    onPredictiveBackChange: ((Boolean) -> Unit)?,
     onBack: () -> Unit,
 ) {
     var densityDraft by remember(appearance.interfaceScale) {
         mutableStateOf(appearance.interfaceScale * 100f)
     }
-    val densityTextState = rememberTextFieldState()
     var showDensityDialog by remember { mutableStateOf(false) }
     val themeModes = ManagerThemeMode.entries
     val themeItems = listOf(
@@ -111,11 +81,6 @@ internal fun ManagerAppearanceScreen(
     val accents = ManagerAccent.entries.filter { it != ManagerAccent.CYAN || appearance.accent == ManagerAccent.CYAN }
     val accentLabels = stringArrayResource(R.array.manager_accent_labels)
     val accentItems = accents.map { accentLabels[it.ordinal] }
-    val floatingStyles = ManagerFloatingStyle.entries
-    val floatingItems = listOf(
-        stringResource(R.string.manager_floating_miuix),
-        stringResource(R.string.manager_floating_liquid),
-    )
     val navigationModes = ManagerNavigationContent.entries
     val navigationItems = listOf(
         stringResource(R.string.manager_icons_and_text),
@@ -134,7 +99,7 @@ internal fun ManagerAppearanceScreen(
             keyPrefix = "appearance-theme",
             items = listOf(
                 ManagerCardItem("mode") {
-                    OverlayDropdownPreference(
+                    GlassPicker(
                         title = stringResource(R.string.manager_theme_mode),
                         items = themeItems,
                         selectedIndex = appearance.themeMode.ordinal,
@@ -163,24 +128,22 @@ internal fun ManagerAppearanceScreen(
                         summary = stringResource(R.string.manager_monet_summary),
                         enabled = monetSupported,
                     )
-                    AnimatedVisibility(
-                        visible = appearance.useMonet,
-                        enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-                    ) {
+                    PreferenceReveal(visible = appearance.useMonet) {
                         Column {
-                            OverlayDropdownPreference(
+                            GlassPicker(
                                 title = stringResource(R.string.manager_palette_style),
                                 items = paletteItems,
                                 selectedIndex = palettes.indexOf(appearance.paletteStyle).coerceAtLeast(0),
+                                enabled = appearance.useMonet,
                                 onSelectedIndexChange = {
                                     controller.putManagerString(ManagerAppearanceSettings.KEY_PALETTE, palettes[it].name)
                                 },
                             )
-                            OverlayDropdownPreference(
+                            GlassPicker(
                                 title = stringResource(R.string.manager_accent_colour),
                                 items = accentItems,
                                 selectedIndex = accents.indexOf(appearance.accent).coerceAtLeast(0),
+                                enabled = appearance.useMonet,
                                 onSelectedIndexChange = {
                                     controller.putManagerString(
                                         ManagerAppearanceSettings.KEY_COLOR_PRESET,
@@ -195,6 +158,7 @@ internal fun ManagerAppearanceScreen(
                                 },
                                 title = stringResource(R.string.manager_pure_black),
                                 summary = stringResource(R.string.manager_pure_black_summary),
+                                enabled = appearance.useMonet,
                             )
                         }
                     }
@@ -226,8 +190,8 @@ internal fun ManagerAppearanceScreen(
         managerSection(effectsSection, "effects")
         managerGroupedCardItems(
             keyPrefix = "appearance-interface",
-            items = buildList {
-                add(ManagerCardItem("blur") {
+            items = listOf(
+                ManagerCardItem("blur") {
                     SwitchPreference(
                         checked = appearance.blurEnabled && blurSupported,
                         onCheckedChange = {
@@ -237,19 +201,18 @@ internal fun ManagerAppearanceScreen(
                         summary = stringResource(R.string.manager_blur_summary),
                         enabled = blurSupported,
                     )
-                })
-                if (onPredictiveBackChange != null) add(ManagerCardItem("predictive-back") {
+                },
+                ManagerCardItem("predictive-back") {
                     SwitchPreference(
                         checked = appearance.predictiveBack,
                         onCheckedChange = {
                             controller.putManagerBoolean(ManagerAppearanceSettings.KEY_PREDICTIVE_BACK, it)
-                            onPredictiveBackChange(it)
                         },
                         title = stringResource(R.string.manager_predictive_back),
                         summary = stringResource(R.string.manager_predictive_back_summary),
                     )
-                })
-                add(ManagerCardItem("scale") {
+                },
+                ManagerCardItem("scale") {
                     ArrowPreference(
                         title = stringResource(R.string.manager_interface_scale),
                         summary = stringResource(R.string.manager_interface_scale_summary),
@@ -275,49 +238,19 @@ internal fun ManagerAppearanceScreen(
                                 hapticEffect = SliderDefaults.SliderHapticEffect.Step,
                             )
                         },
-                        onClick = {
-                            densityTextState.setTextAndPlaceCursorAtEnd(densityDraft.toInt().toString())
-                            showDensityDialog = true
-                        },
+                        onClick = { showDensityDialog = true },
                         holdDownState = showDensityDialog,
                     )
-                })
-            },
+                },
+            ),
         )
 
         managerSection(navigationSection, "navigation")
         managerGroupedCardItems(
             keyPrefix = "appearance-navigation",
             items = listOf(
-                ManagerCardItem("floating") {
-                    SwitchPreference(
-                        checked = appearance.floatingNavigation,
-                        onCheckedChange = {
-                            controller.putManagerBoolean(ManagerAppearanceSettings.KEY_FLOATING_NAVIGATION, it)
-                        },
-                        title = stringResource(R.string.manager_floating_navigation),
-                        summary = stringResource(R.string.manager_floating_navigation_summary),
-                    )
-                    AnimatedVisibility(
-                        visible = appearance.floatingNavigation,
-                        enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-                    ) {
-                        OverlayDropdownPreference(
-                            title = stringResource(R.string.manager_floating_style),
-                            items = floatingItems,
-                            selectedIndex = floatingStyles.indexOf(appearance.floatingStyle).coerceAtLeast(0),
-                            onSelectedIndexChange = {
-                                controller.putManagerString(
-                                    ManagerAppearanceSettings.KEY_FLOATING_STYLE,
-                                    floatingStyles[it].name,
-                                )
-                            },
-                        )
-                    }
-                },
                 ManagerCardItem("mode") {
-                    OverlayDropdownPreference(
+                    GlassPicker(
                         title = stringResource(R.string.manager_navigation_content),
                         items = navigationItems,
                         selectedIndex = navigationModes.indexOf(appearance.navigationContent).coerceAtLeast(0),
@@ -376,13 +309,13 @@ internal fun ManagerConfigurationScreen(controller: PreferenceController, onBack
         } }
     }
     ManagerOperationHost(model.operation)
-    OverlayDialog(show = confirmReset, title = stringResource(R.string.reset_settings), summary = stringResource(R.string.manager_reset_confirm), onDismissRequest = { confirmReset = false }, onDismissFinished = { val action = afterDismiss; afterDismiss = null; action?.invoke() }) {
+    Os4Dialog(show = confirmReset, title = stringResource(R.string.reset_settings), summary = stringResource(R.string.manager_reset_confirm), onDismissRequest = { confirmReset = false }, onDismissFinished = { val action = afterDismiss; afterDismiss = null; action?.invoke() }) {
         ManagerDialogActions({ confirmReset = false }, stringResource(R.string.manager_reset), destructive = true) {
             confirmReset = false
             afterDismiss = { model.resetConfiguration() }
         }
     }
-    OverlayDialog(show = showImport, title = stringResource(R.string.import_settings), summary = stringResource(R.string.manager_import_confirm), onDismissRequest = { showImport = false },
+    Os4Dialog(show = showImport, title = stringResource(R.string.import_settings), summary = stringResource(R.string.manager_import_confirm), onDismissRequest = { showImport = false },
         onDismissFinished = { importUri = null; val action = afterDismiss; afterDismiss = null; action?.invoke() }) {
         ManagerDialogActions({ showImport = false }, stringResource(R.string.manager_import)) {
             val uri = importUri ?: return@ManagerDialogActions
@@ -453,30 +386,44 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
                 if (state.content.orEmpty().any { it.message == hmaBlockMessage }) add(top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.diag_hma_fix), onClick = { confirmFix = true }))
                 if (state.content.orEmpty().any { it.message == denylistBlockMessage }) add(top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.diag_denylist_fix), onClick = { confirmDenylistFix = true }))
             }
-            if (items.isNotEmpty()) top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu(entry = top.yukonga.miuix.kmp.basic.DropdownEntry(items)) {
-                top.yukonga.miuix.kmp.basic.Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.More, stringResource(R.string.manager_more))
+            if (items.isNotEmpty()) GlassMenu(entries = listOf(top.yukonga.miuix.kmp.basic.DropdownEntry(items))) {
+                top.yukonga.miuix.kmp.basic.Icon(
+                    rememberSymbolPainter(MiuixIcons.Symbol.More),
+                    stringResource(R.string.manager_more),
+                    Modifier.size(28.dp),
+                )
             }
         },
     ) {
         state.content?.let { logs ->
-            item("result", contentType = PageStart.Viewport) {
-                Column(Modifier.fillParentMaxSize().padding(horizontal = 28.dp, vertical = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center) {
-                    Text(stringResource(if (logs.any { it.type == RootDiagnostics.LogType.ERROR }) R.string.manager_diagnostics_issues
-                        else R.string.manager_diagnostics_ok), style = MiuixTheme.textStyles.title3,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    logs.forEach { log ->
-                        Text(log.message, modifier = Modifier.padding(top = 6.dp),
-                            style = MiuixTheme.textStyles.body1,
-                            fontFamily = if (log.raw) androidx.compose.ui.text.font.FontFamily.Monospace else null,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            val hasIssues = logs.any { it.type == RootDiagnostics.LogType.ERROR }
+            item("summary") {
+                ManagerGroupCard {
+                    BasicComponent(
+                        title = stringResource(if (hasIssues) R.string.manager_diagnostics_issues else R.string.manager_diagnostics_ok),
+                    )
+                }
+            }
+            if (logs.isNotEmpty()) {
+                item("logs") {
+                    ManagerGroupCard {
+                        SelectionContainer {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                logs.forEach { log ->
+                                    Text(
+                                        text = log.message,
+                                        style = MiuixTheme.textStyles.body1,
+                                        fontWeight = if (log.type == RootDiagnostics.LogType.ERROR) FontWeight.Medium else FontWeight.Normal,
+                                        fontFamily = if (log.raw) FontFamily.Monospace else null,
+                                        color = if (log.type == RootDiagnostics.LogType.ERROR) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceContainer,
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    TextButton(stringResource(R.string.manager_back), onBack,
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        colors = ButtonDefaults.textButtonColorsPrimary())
                 }
             }
         }
@@ -484,7 +431,7 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
     ManagerOperationHost(model.diagnosticOperation)
     LaunchedEffect(state.error) { if (state.content != null) state.error?.let(ManagerSnackbarEvents::tryShow) }
     var afterRepairDismiss by remember { mutableStateOf<(() -> Unit)?>(null) }
-    OverlayDialog(show = confirmFix, title = stringResource(R.string.diag_hma_fix_confirm_title),
+    Os4Dialog(show = confirmFix, title = stringResource(R.string.diag_hma_fix_confirm_title),
         summary = stringResource(R.string.diag_hma_fix_confirm_message),
         onDismissRequest = { confirmFix = false }, onDismissFinished = { val action = afterRepairDismiss; afterRepairDismiss = null; action?.invoke() }) {
         ManagerDialogActions({ confirmFix = false }, stringResource(R.string.diag_hma_fix_confirm)) {
@@ -492,7 +439,7 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
             afterRepairDismiss = { model.fixHideMyAppList() }
         }
     }
-    OverlayDialog(show = confirmDenylistFix, title = stringResource(R.string.diag_denylist_fix_confirm_title),
+    Os4Dialog(show = confirmDenylistFix, title = stringResource(R.string.diag_denylist_fix_confirm_title),
         summary = stringResource(R.string.diag_denylist_fix_confirm_message),
         onDismissRequest = { confirmDenylistFix = false }, onDismissFinished = { val action = afterRepairDismiss; afterRepairDismiss = null; action?.invoke() }) {
         ManagerDialogActions({ confirmDenylistFix = false }, stringResource(R.string.diag_hma_fix_confirm)) {
@@ -500,13 +447,21 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
             afterRepairDismiss = { model.fixMagiskDenylist() }
         }
     }
-    OverlayDialog(show = restartRequired && !fixing && !fixingDenylist, title = stringResource(R.string.diag_hma_fix_reboot_title),
+    Os4Dialog(show = restartRequired && !fixing && !fixingDenylist, title = stringResource(R.string.diag_hma_fix_reboot_title),
         summary = stringResource(R.string.diag_hma_fix_reboot_message),
         onDismissRequest = model::dismissHmaRestart) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(stringResource(R.string.diag_hma_fix_later), model::dismissHmaRestart, Modifier.weight(1f))
-            TextButton(stringResource(R.string.diag_hma_fix_reboot_now), { model.rebootAfterHmaFix() },
-                Modifier.weight(1f), colors = ButtonDefaults.textButtonColorsPrimary())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GlassAction(
+                text = stringResource(R.string.diag_hma_fix_later),
+                onClick = model::dismissHmaRestart,
+                modifier = Modifier.weight(1f),
+            )
+            GlassAction(
+                text = stringResource(R.string.diag_hma_fix_reboot_now),
+                onClick = { model.rebootAfterHmaFix() },
+                modifier = Modifier.weight(1f),
+                role = GlassDialogButtonRole.Primary,
+            )
         }
     }
 }
@@ -520,7 +475,7 @@ internal fun ManagerCallRecordingScreen(state: ManagerUiState, controller: Prefe
     LaunchedEffect(Unit) { if (rootAvailable == null) model.checkRoot() }
     ManagerDetailScaffold(stringResource(R.string.call_recording_title), false, onBack) {
         item("modes") { ManagerGroupCard {
-            OverlayDropdownPreference(
+            GlassPicker(
                 title = stringResource(R.string.call_recording_title),
                 items = listOf(stringResource(R.string.manager_non_root_mode), stringResource(R.string.manager_root_mode)),
                 selectedIndex = if (useRoot) 1 else 0,
@@ -582,14 +537,14 @@ internal fun ManagerRecordingsScreen(onBack: () -> Unit, onNavigate: (ManagerRou
         actions = {
             if (visible.isNotEmpty()) {
                 if (selectedPaths.isNotEmpty()) {
-                    top.yukonga.miuix.kmp.basic.IconButton(onClick = {
+                    GlassIconButton(onClick = {
                         val uris = ArrayList(selectedPaths.map { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(it)) })
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND_MULTIPLE).setType("audio/*")
                             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), resources.getString(R.string.share)))
-                    }) { top.yukonga.miuix.kmp.basic.Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.Share, stringResource(R.string.share)) }
+                    }) { top.yukonga.miuix.kmp.basic.Icon(rememberSymbolPainter(MiuixIcons.Symbol.Share), stringResource(R.string.share), Modifier.size(28.dp)) }
                 }
-                top.yukonga.miuix.kmp.basic.IconButton(onClick = { deletingSnapshot = if (selectedPaths.isEmpty()) visible.map { it.file.absolutePath }.toSet() else selectedPaths; confirmDelete = true }) {
-                    top.yukonga.miuix.kmp.basic.Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.Delete, stringResource(R.string.delete))
+                GlassIconButton(onClick = { deletingSnapshot = if (selectedPaths.isEmpty()) visible.map { it.file.absolutePath }.toSet() else selectedPaths; confirmDelete = true }) {
+                    top.yukonga.miuix.kmp.basic.Icon(rememberSymbolPainter(MiuixIcons.Symbol.Delete), stringResource(R.string.delete), Modifier.size(28.dp))
                 }
                 val items = RecordingSort.entries.map { mode -> top.yukonga.miuix.kmp.basic.DropdownItem(
                     resources.getString(when (mode) {
@@ -602,13 +557,12 @@ internal fun ManagerRecordingsScreen(onBack: () -> Unit, onNavigate: (ManagerRou
                     top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.manager_select_recordings), selected = selectionMode, onClick = { selectionMode = !selectionMode; selectedPaths = emptySet() }),
                     top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.manager_select_all), onClick = { selectionMode = true; selectedPaths = visible.map { it.file.absolutePath }.toSet() }),
                 ) + if (contact == null) listOf(top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.manager_group_by_contact), selected = grouped, onClick = { grouped = !grouped })) else emptyList()
-                top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu(entry = top.yukonga.miuix.kmp.basic.DropdownEntry(items)) {
-                    top.yukonga.miuix.kmp.basic.Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.More, stringResource(R.string.manager_sort))
+                GlassMenu(entries = listOf(top.yukonga.miuix.kmp.basic.DropdownEntry(items))) {
+                    top.yukonga.miuix.kmp.basic.Icon(rememberSymbolPainter(MiuixIcons.Symbol.More), stringResource(R.string.manager_sort), Modifier.size(28.dp))
                 }
             }
         },
     ) {
-        state.error?.let { message -> item("refresh-error", contentType = PageStart.Inset) { ManagerTipCard(message) } }
         if (grouped && !selectionMode) {
             managerGroupedCardItems("recording-contacts", visible.groupBy { it.contactName }.map { (name, items) ->
                 ManagerCardItem(name) { ArrowPreference(name, summary = resources.getQuantityString(R.plurals.manager_recording_count, items.size, items.size),
@@ -630,7 +584,8 @@ internal fun ManagerRecordingsScreen(onBack: () -> Unit, onNavigate: (ManagerRou
         })
     }
     ManagerOperationHost(model.recordingProgress)
-    OverlayDialog(show = confirmDelete, title = stringResource(R.string.delete),
+    LaunchedEffect(state.error) { if (state.content != null) state.error?.let(ManagerSnackbarEvents::tryShow) }
+    Os4Dialog(show = confirmDelete, title = stringResource(R.string.delete),
         summary = stringResource(R.string.manager_delete_recordings_confirm, deletingSnapshot.size),
         onDismissRequest = { confirmDelete = false }, onDismissFinished = {
             if (deleteConfirmed) model.deleteRecordings(deletingSnapshot)
@@ -675,7 +630,6 @@ internal fun ManagerThemeManagerScreen(state: ManagerUiState, onBack: () -> Unit
         }),
         stateMessage = error.orEmpty(), onRetry = { model.loadThemes() },
     ) {
-        error?.let { message -> item("refresh-error", contentType = PageStart.Inset) { ManagerTipCard(message) } }
         item("actions") { ManagerGroupCard {
             ArrowPreference(stringResource(R.string.create_new_theme), onClick = { creating = true })
             ArrowPreference(stringResource(R.string.import_theme), onClick = { importTheme.launch(arrayOf("application/zip")) })
@@ -701,7 +655,8 @@ internal fun ManagerThemeManagerScreen(state: ManagerUiState, onBack: () -> Unit
         onConfirm = { name -> creating = false; pendingAction = { model.createTheme(name) } },
         onDismissFinished = { val action = pendingAction; pendingAction = null; action?.invoke() },
     )
-    OverlayDialog(show = showImport, title = stringResource(R.string.import_theme), summary = stringResource(R.string.manager_theme_import_confirm), onDismissRequest = { showImport = false },
+    LaunchedEffect(error) { if (themes != null) error?.let(ManagerSnackbarEvents::tryShow) }
+    Os4Dialog(show = showImport, title = stringResource(R.string.import_theme), summary = stringResource(R.string.manager_theme_import_confirm), onDismissRequest = { showImport = false },
         onDismissFinished = { importUri = null; val action = pendingAction; pendingAction = null; action?.invoke() }) {
         ManagerDialogActions({ showImport = false }, stringResource(R.string.manager_import)) {
             val uri = importUri ?: return@ManagerDialogActions
@@ -757,15 +712,15 @@ internal fun ManagerThemeEditorScreen(folderName: String, onBack: () -> Unit) {
         onRetry = { rendererFailed = false; rendererGeneration++; model.loadEditor(folderName) },
         actions = {
             if (webView != null) {
-                top.yukonga.miuix.kmp.basic.IconButton(onClick = { save() }) {
-                    top.yukonga.miuix.kmp.basic.Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.Ok, stringResource(R.string.manager_save))
+                GlassIconButton(onClick = { save() }) {
+                    top.yukonga.miuix.kmp.basic.Icon(rememberSymbolPainter(MiuixIcons.Symbol.Ok), stringResource(R.string.manager_save), Modifier.size(28.dp))
                 }
-                top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu(entry = top.yukonga.miuix.kmp.basic.DropdownEntry(listOf(
+                GlassMenu(entries = listOf(top.yukonga.miuix.kmp.basic.DropdownEntry(listOf(
                     top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.import_image), onClick = { importImage.launch(arrayOf("image/*")) }),
                     top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.manager_apply), onClick = { save(true) }),
                     top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.clear), onClick = { confirmClear = true }),
                     top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.export_as_zip), onClick = { export.launch("$folderName.zip") }),
-                ))) { top.yukonga.miuix.kmp.basic.Icon(top.yukonga.miuix.kmp.icon.MiuixIcons.More, stringResource(R.string.manager_more)) }
+                )))) { top.yukonga.miuix.kmp.basic.Icon(rememberSymbolPainter(MiuixIcons.Symbol.More), stringResource(R.string.manager_more), Modifier.size(28.dp)) }
             }
         },
     ) {
@@ -812,7 +767,7 @@ internal fun ManagerThemeEditorScreen(folderName: String, onBack: () -> Unit) {
             imageUri?.let { uri -> importAfterDismiss = { model.importImage(folderName, name, uri) } }
             imagePrompt = false
         }, onDismissFinished = { imageUri = null; val action = importAfterDismiss; importAfterDismiss = null; action?.invoke() })
-    OverlayDialog(show = confirmClear, title = stringResource(R.string.clear), summary = stringResource(R.string.manager_clear_editor_confirm), onDismissRequest = { confirmClear = false }) {
+    Os4Dialog(show = confirmClear, title = stringResource(R.string.clear), summary = stringResource(R.string.manager_clear_editor_confirm), onDismissRequest = { confirmClear = false }) {
         ManagerDialogActions({ confirmClear = false }, stringResource(R.string.clear), destructive = true) {
             webView?.evaluateJavascript("document.getElementById('code').value = ''; document.getElementById('code').dispatchEvent(new Event('input', {bubbles:true}));", null)
             model.updateDraft(folderName, "")

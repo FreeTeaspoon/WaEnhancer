@@ -634,7 +634,7 @@
     <string translatable="false" name="manager_recordings_summary">Browse, play, group, share, and delete call recordings</string>
     <string translatable="false" name="manager_diagnostics_summary">Check root, sepolicy, DenyList, and HMA blocks</string>
     <string translatable="false" name="manager_appearance">Appearance</string>
-    <string translatable="false" name="manager_appearance_summary">Theme, effects, scale, and navigation style</string>
+    <string translatable="false" name="manager_appearance_summary">Theme, effects, scale, and navigation</string>
     <string translatable="false" name="manager_theme_manager_summary">Create, import, edit, and export WhatsApp CSS themes</string>
     <string translatable="false" name="manager_about_summary">Version, project links, licence, and contributors</string>
     <string translatable="false" name="manager_no_results">No settings match your search</string>
@@ -650,7 +650,7 @@
     <string translatable="false" name="manager_settings_imported">Settings imported successfully</string>
     <string translatable="false" name="manager_settings_exported">Settings exported successfully</string>
     <string translatable="false" name="manager_operation_failed">Operation failed: %1$s</string>
-    <string translatable="false" name="manager_loading">Loading…</string>
+    <string translatable="false" name="manager_loading">Loading...</string>
     <string translatable="false" name="manager_empty">Nothing to show</string>
     <string translatable="false" name="manager_section_theme">Colour and theme</string>
     <string translatable="false" name="manager_theme_mode">Theme mode</string>
@@ -692,18 +692,26 @@
     <string translatable="false" name="manager_licence">Licence</string>
     <string translatable="false" name="manager_licence_summary">GNU General Public License v3.0</string>
     <string translatable="false" name="manager_dependencies">Open-source components</string>
-    <string translatable="false" name="manager_dependencies_summary">compose-miuix-ui 0.9.3 (Apache-2.0)</string>
+    <string translatable="false" name="manager_dependencies_summary">compose-miuix-ui 0.9.5-rc06 (Apache-2.0)</string>
     <string translatable="false" name="manager_project_repository">Project repository</string>
     <string translatable="false" name="manager_support_channel">Telegram support</string>
     <string translatable="false" name="manager_version">Version %1$s</string>
     <string translatable="false" name="manager_contributors">Contributors</string>
     <string translatable="false" name="manager_recording_failed_delete">Unable to delete the selected recording</string>
     <string translatable="false" name="manager_recordings_deleted">Deleted %1$d recording(s)</string>
-    <string translatable="false" name="manager_root_checking">Checking root access…</string>
+    <string translatable="false" name="manager_root_checking">Checking root access...</string>
     <string translatable="false" name="manager_crash_report">WaEnhancer crashed</string>
     <string translatable="false" name="manager_crash_summary">Copy or share this report when requesting support.</string>
     <string translatable="false" name="manager_activated">Activated</string>
     <string translatable="false" name="manager_not_activated">Not activated</string>
+    <string translatable="false" name="manager_module_active">Module active</string>
+    <string translatable="false" name="manager_module_active_summary">Your settings are applied.</string>
+    <string translatable="false" name="manager_module_unknown">Status unknown</string>
+    <string translatable="false" name="manager_module_unknown_summary">Enable in LSPosed, then restart WhatsApp.</string>
+    <string translatable="false" name="manager_module_no_report">No current report</string>
+    <string translatable="false" name="manager_module_hooked_in">Hooked in %1$s</string>
+    <string translatable="false" name="manager_material_icons">Material Design Icons</string>
+    <string translatable="false" name="manager_material_icons_summary">Apache-2.0 (status glyphs)</string>
     <string translatable="false" name="manager_installed">Installed</string>
     <string translatable="false" name="manager_running_version">Running version %1$s</string>
     <string translatable="false" name="manager_recordings">Recordings</string>

@@ -1,43 +1,41 @@
 diff --git a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/NavSwipeDismiss.kt b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/NavSwipeDismiss.kt
-index 766097ae..6cd740dc 100644
+index 37950887..f97874a7 100644
 --- a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/NavSwipeDismiss.kt
 +++ b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/NavSwipeDismiss.kt
-@@ -239,7 +239,7 @@ internal fun Modifier.navSwipeDismissImpl(
-                         // Keep touch slop as a dead zone, then catch up to the recognized drag.
-                         initialDismissTravelPx = arbitrator.initialDismissTravelPx
-                         claimTouchY = change.position.y
--                        change.consume()
-+                        event.changes.forEach { it.consume() }
+@@ -379,24 +379,24 @@ private class NavSwipeDismissNode(
+                     val event = awaitPointerEvent(PointerEventPass.Initial)
+                     if (externalGestureOwnsSequence()) return@awaitEachGesture
+                     val change = event.changes.fastFirstOrNull { it.id == down.id }
+-                    if (forceCancel || event.changes.fastAny { it.id != down.id && it.pressed } || change == null) {
++                    if (change == null) {
+                         forceCancel = true
+-                        event.changes.fastForEach { it.consume() }
+-                        if (!event.changes.fastAny { it.pressed }) break
+-                        continue
++                        break
+                     }
+                     velocityTracker.addPosition(change.uptimeMillis, change.position)
+                     if (!change.pressed) {
+-                        // Compose represents platform cancellation as an already-consumed release.
+-                        // It must never commit, even before predictive back acquires the driver.
+-                        forceCancel = change.isConsumed
+-                        event.changes.fastForEach { it.consume() }
++                        forceCancel = forceCancel || change.isConsumed
                          break
                      }
-                 }
-@@ -295,21 +295,15 @@ internal fun Modifier.navSwipeDismissImpl(
-                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                 if (externalGestureOwnsSequence()) return@awaitEachGesture
-                 val change = event.changes.firstOrNull { it.id == down.id }
--                if (forceCancel || event.changes.any { it.id != down.id && it.pressed } || change == null) {
--                    forceCancel = true
--                    event.changes.forEach { it.consume() }
--                    if (event.changes.none { it.pressed }) break
--                    continue
--                }
-+                if (change == null || !change.pressed) break
-+                // Ownership ends with the initiating pointer, not the last secondary pointer.
-+                // Keep the exposed page interactive throughout the release settle.
-+                if (event.changes.any { it.id != down.id && it.pressed }) forceCancel = true
-                 velocityTracker.addPosition(change.uptimeMillis, change.position)
--                if (!change.pressed) {
--                    event.changes.forEach { it.consume() }
--                    break
--                }
-                 val delta = change.positionChange()
-                 val axisDelta = if (isHorizontal) delta.x else delta.y
-                 dismissTravelPx += dismissSign * axisDelta
--                change.consume()
-+                event.changes.forEach { it.consume() }
-                 // Unclamped here; anchoredProgress clamps the total to [min(anchor, 0), MAX_FINGER_PROGRESS].
-                 val fingerProgress = dismissTravelPx / extent
-                 val touchY = change.position.y
++                    if (forceCancel || event.changes.fastAny { it.id != down.id && it.pressed }) {
++                        forceCancel = true
++                        event.changes.fastForEach { it.consume() }
++                        continue
++                    }
+                     val delta = change.positionChange()
+                     val axisDelta = if (isHorizontal) delta.x else delta.y
+                     dismissTravelPx += dismissSign * axisDelta
+-                    change.consume()
++                    event.changes.fastForEach { it.consume() }
+                     // Unclamped here; anchoredProgress clamps the total to [min(anchor, 0), MAX_FINGER_PROGRESS].
+                     followSample.fingerProgress = dismissTravelPx / extent
+                     followSample.touchY = change.position.y
 diff --git a/miuix-nav/src/desktopTest/kotlin/top/yukonga/miuix/kmp/nav/gesture/NavSwipeScrollConflictTest.kt b/miuix-nav/src/desktopTest/kotlin/top/yukonga/miuix/kmp/nav/gesture/NavSwipeScrollConflictTest.kt
 index e52830c2..45b722ff 100644
 --- a/miuix-nav/src/desktopTest/kotlin/top/yukonga/miuix/kmp/nav/gesture/NavSwipeScrollConflictTest.kt
@@ -53,7 +51,7 @@ index e52830c2..45b722ff 100644
 @@ -254,6 +255,44 @@ class NavSwipeScrollConflictTest {
          assertEquals(0, commits, "navigation must not claim a sequence that became multi-touch")
      }
- 
+
 +    @Test
 +    fun heldSwipeConsumesSecondaryTapButReleaseSettleAcceptsTap() = runComposeUiTest {
 +        var clicks = 0

@@ -39,6 +39,8 @@ import com.freeteaspoon.wppenhacer.xposed.features.listeners.ContactItemListener
 import com.freeteaspoon.wppenhacer.xposed.features.listeners.ConversationItemListener
 import com.freeteaspoon.wppenhacer.xposed.features.media.AudioSpeedControl
 import com.freeteaspoon.wppenhacer.xposed.features.media.CallRecording
+import com.freeteaspoon.wppenhacer.xposed.features.general.TickReceiptInfo
+import com.freeteaspoon.wppenhacer.xposed.features.media.DownloadCoverPhoto
 import com.freeteaspoon.wppenhacer.xposed.features.media.DownloadProfile
 import com.freeteaspoon.wppenhacer.xposed.features.media.DownloadViewOnce
 import com.freeteaspoon.wppenhacer.xposed.features.media.MediaPreview
@@ -130,6 +132,8 @@ internal object FeatureRegistry {
         DownloadViewOnce::class.java,
         Channels::class.java,
         DownloadProfile::class.java,
+        DownloadCoverPhoto::class.java,
+        TickReceiptInfo::class.java,
         ChatFilters::class.java,
         GroupAdmin::class.java,
         Stickers::class.java,

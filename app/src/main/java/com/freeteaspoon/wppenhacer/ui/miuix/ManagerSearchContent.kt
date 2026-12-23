@@ -1,58 +1,75 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
-import dev.hyperkit.ui.HyperPageStateKind
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.freeteaspoon.wppenhacer.R
+import dev.hyperkit.ui.HyperEmptyState
+import dev.hyperkit.ui.HyperSearchButton
+import dev.hyperkit.ui.HyperSearchOverlay
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
-internal fun ManagerSearchContent(
-    state: ManagerUiState,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onNavigate: (ManagerRoute) -> Unit,
-    title: String,
+internal fun ManagerFeaturesScreen(
     wide: Boolean,
-    onBack: (() -> Unit)?,
-    bottomPadding: Dp = 0.dp,
-    showCategories: Boolean = false,
+    bottomPadding: Dp,
+    onNavigate: (ManagerRoute) -> Unit,
+    onSearch: () -> Unit,
 ) {
-    val results = searchPreferenceSpecs(state.specs, query)
-    val keyboard = LocalSoftwareKeyboardController.current
     ManagerDetailScaffold(
-        title,
-        wide,
-        onBack,
+        title = stringResource(R.string.manager_features),
+        wide = wide,
+        onBack = null,
         bottomPadding = bottomPadding,
-        pageState = if (query.isNotBlank() && results.isEmpty()) HyperPageStateKind.Empty else HyperPageStateKind.Content,
-        stateTitle = stringResource(R.string.manager_no_results),
-        stateMessage = stringResource(R.string.manager_no_results_hint),
-        stateActionText = stringResource(R.string.clear),
-        onStateAction = {
-            onQueryChange("")
-            keyboard?.hide()
-        },
-        scrollingControl = {
-            Os4SearchField(
-                value = query,
-                onValueChange = onQueryChange,
-                label = stringResource(R.string.manager_search_features),
-                modifier = Modifier
-                    .testTag("features-search")
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 6.dp)
-                    .fillMaxWidth(),
-            )
-        },
+        actions = { HyperSearchButton(onSearch, stringResource(R.string.manager_search_features)) },
     ) {
-        if (query.isNotBlank()) {
+        managerGroupedCardItems("feature-categories", PreferenceSource.entries.map { source ->
+            ManagerCardItem(source.name) {
+                ArrowPreference(
+                    preferenceSourceLabel(source),
+                    summary = stringResource(
+                        when (source) {
+                            PreferenceSource.GENERAL -> R.string.manager_general_summary
+                            PreferenceSource.HOME_SCREEN -> R.string.manager_home_screen_summary
+                            PreferenceSource.CONVERSATION -> R.string.manager_conversation_summary
+                            PreferenceSource.STATUS -> R.string.manager_status_summary
+                            PreferenceSource.PRIVACY -> R.string.manager_privacy_summary
+                            PreferenceSource.MEDIA -> R.string.manager_media_summary
+                            PreferenceSource.CUSTOMIZE -> R.string.manager_customization_summary
+                        },
+                    ),
+                    onClick = { onNavigate(ManagerRoute.PreferencePage(source)) },
+                )
+            }
+        })
+    }
+}
+
+@Composable
+internal fun ManagerSearchOverlay(
+    state: ManagerUiState,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onNavigate: (ManagerRoute) -> Unit,
+) {
+    HyperSearchOverlay(
+        expanded = expanded,
+        label = stringResource(R.string.manager_search_features),
+        onDismissRequest = onDismiss,
+    ) { query ->
+        if (query.isBlank()) return@HyperSearchOverlay
+        val results = searchPreferenceSpecs(state.specs, query)
+        if (results.isEmpty()) {
+            item("empty") {
+                HyperEmptyState(
+                    title = stringResource(R.string.manager_no_results),
+                    message = stringResource(R.string.manager_no_results_hint),
+                    modifier = Modifier.fillMaxWidth().fillParentMaxHeight(0.7f),
+                )
+            }
+        } else {
             managerGroupedCardItems("search-results", results.map { spec ->
                 ManagerCardItem("${spec.source}:${spec.key}") {
                     ArrowPreference(
@@ -60,27 +77,7 @@ internal fun ManagerSearchContent(
                         summary = listOf(preferenceSourceLabel(spec.source), spec.summary.orEmpty())
                             .filter(String::isNotBlank)
                             .joinToString(", "),
-                        onClick = { onNavigate(preferenceRoute(state.specs, spec)) },
-                    )
-                }
-            })
-        } else if (showCategories) {
-            managerGroupedCardItems("feature-categories", PreferenceSource.entries.map { source ->
-                ManagerCardItem(source.name) {
-                    ArrowPreference(
-                        preferenceSourceLabel(source),
-                        summary = stringResource(
-                            when (source) {
-                                PreferenceSource.GENERAL -> R.string.manager_general_summary
-                                PreferenceSource.HOME_SCREEN -> R.string.manager_home_screen_summary
-                                PreferenceSource.CONVERSATION -> R.string.manager_conversation_summary
-                                PreferenceSource.STATUS -> R.string.manager_status_summary
-                                PreferenceSource.PRIVACY -> R.string.manager_privacy_summary
-                                PreferenceSource.MEDIA -> R.string.manager_media_summary
-                                PreferenceSource.CUSTOMIZE -> R.string.manager_customization_summary
-                            },
-                        ),
-                        onClick = { onNavigate(ManagerRoute.PreferencePage(source)) },
+                        onClick = { if (expanded) onNavigate(preferenceRoute(state.specs, spec)) },
                     )
                 }
             })

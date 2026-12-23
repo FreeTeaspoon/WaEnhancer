@@ -2,8 +2,6 @@
 
 package com.freeteaspoon.wppenhacer.ui.miuix
 
-import dev.hyperkit.motion.LocalHyperBlurEnabled
-import dev.hyperkit.ui.HyperPageStateKind
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -13,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -21,6 +18,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.freeteaspoon.wppenhacer.R
+import dev.hyperkit.motion.LocalHyperBlurEnabled
+import dev.hyperkit.ui.HyperPageStateKind
+import dev.hyperkit.ui.HyperTopBar
 import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -33,7 +33,6 @@ import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import dev.hyperkit.ui.HyperTopBar
 import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.squircle.squircleSurface
@@ -183,11 +182,9 @@ internal fun ManagerDetailScaffold(
     onRetry: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     fixedContent: (@Composable () -> Unit)? = null,
-    scrollingControl: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val pageContent = MishkaPageContent(content)
-    var controlHeight by remember { mutableIntStateOf(0) }
     var pullProgress by remember { mutableFloatStateOf(0f) }
     val behavior = rememberManagerListScrollBehavior(listState)
     val backdrop = rememberManagerBackdrop()
@@ -239,15 +236,9 @@ internal fun ManagerDetailScaffold(
                         maxOf(WindowInsets.ime.getBottom(this), WindowInsets.captionBar.getBottom(this)).toDp()
                     })
                     val list: @Composable (Dp) -> Unit = { viewportHeight ->
-                        // Keep one list and one search-field composition across result changes.
-                        // Replacing the whole host would drop focus when a query becomes empty.
                         val target = pageState
-                        val entryGap = when {
-                            scrollingControl != null -> 12.dp
-                            target != HyperPageStateKind.Content -> 0.dp
-                            else -> pageContent.topPadding
-                        }
-                        val refreshReserve = if (target == HyperPageStateKind.Content && scrollingControl == null && pageContent.startsWithHeading) {
+                        val entryGap = if (target == HyperPageStateKind.Content) pageContent.topPadding else 0.dp
+                        val refreshReserve = if (target == HyperPageStateKind.Content && pageContent.startsWithHeading) {
                             (12.dp - 8.dp) * pullProgress.coerceIn(0f, 1f)
                         } else 0.dp
                         val top = listTopPadding + entryGap + refreshReserve
@@ -267,11 +258,7 @@ internal fun ManagerDetailScaffold(
                                     bottom = stateBottom + if (target == HyperPageStateKind.Content) 24.dp else 0.dp,
                                 ),
                             ) {
-                                if (scrollingControl != null) item("page-control", contentType = "page-control") {
-                                    Box(Modifier.onSizeChanged { controlHeight = it.height }) { scrollingControl() }
-                                }
                                 if (target != HyperPageStateKind.Content) item("page-state", contentType = PageStart.Viewport) {
-                                    val preceding = if (scrollingControl == null) 0.dp else with(density) { controlHeight.toDp() }
                                     ManagerPageStateHost(
                                         state = target,
                                         title = stateTitle,
@@ -279,7 +266,7 @@ internal fun ManagerDetailScaffold(
                                         modifier = Modifier
                                             .animateItem()
                                             .fillMaxWidth()
-                                            .height((viewportHeight - top - stateBottom - preceding).coerceAtLeast(0.dp)),
+                                            .height((viewportHeight - top - stateBottom).coerceAtLeast(0.dp)),
                                         actionText = stateActionText,
                                         onAction = onStateAction,
                                         onRetry = onRetry,
@@ -287,8 +274,7 @@ internal fun ManagerDetailScaffold(
                                     )
                                 }
                                 if (target == HyperPageStateKind.Content) {
-                                    if (scrollingControl == null) pageContent.packedContent(this)
-                                    else pageContent.content(this)
+                                    pageContent.packedContent(this)
                                 }
                             }
                             if (target == HyperPageStateKind.Content) {

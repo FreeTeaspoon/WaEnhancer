@@ -25,9 +25,12 @@ class DeletedMessageMigrationTest {
             val migrated = DelMessageDatabase.createDatabaseBuilder(context, name).build()
             try {
                 val dao = migrated.delMessageDao()
-                assertEquals(listOf("existing"), dao.getMessagesByJid("chat"))
+                assertEquals(listOf("existing"), dao.getMessagesByChat(null, null, listOf("chat")))
+                dao.updateChatJids("lid", "phone", listOf("chat"))
+                assertEquals(listOf("existing"), dao.getMessagesByChat("lid", null, emptyList()))
+                assertEquals(listOf("existing"), dao.getMessagesByChat(null, "phone", emptyList()))
                 assertEquals(123L, dao.getTimestampByMessageId("existing"))
-                assertEquals(15, migrated.openHelper.readableDatabase.version)
+                assertEquals(16, migrated.openHelper.readableDatabase.version)
                 dao.upsertDeletedMessageBackup(DeletedMessageBackupEntity(
                     id = 1, deletedAt = 100, messageUniqueHash = "unique", keyId = "backup",
                     messageJson = "{}"

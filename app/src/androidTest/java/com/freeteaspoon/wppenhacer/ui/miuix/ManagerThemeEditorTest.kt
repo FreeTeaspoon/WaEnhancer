@@ -12,14 +12,14 @@ import androidx.preference.PreferenceManager
 import androidx.test.platform.app.InstrumentationRegistry
 import com.freeteaspoon.wppenhacer.R
 import com.freeteaspoon.wppenhacer.preference.ThemePreference
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 class ManagerThemeEditorTest {
     @get:Rule val rule = createAndroidComposeRule<MiuixMainActivity>()
@@ -40,7 +40,8 @@ class ManagerThemeEditorTest {
             val featuresTab = hasTestTag(primaryNavigationTag(PrimaryDestination.FEATURES.ordinal)) or
                 (hasContentDescription(text(R.string.manager_features)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
             rule.onNode(featuresTab, useUnmergedTree = true).performClick()
-            rule.onNodeWithTag("features-search", true).performTextInput("custom_filters")
+            rule.onNodeWithTag("hyper_topbar_search", true).performClick()
+            rule.onNode(androidx.compose.ui.test.hasSetTextAction(), true).performTextInput("custom_filters")
             rule.onNodeWithText(PreferenceRegistry.build(rule.activity).first { it.key == "custom_filters" }.title).performClick()
             rule.onNodeWithText(text(R.string.theme_manager)).performClick()
             rule.onNodeWithText(text(R.string.create_new_theme)).performClick()

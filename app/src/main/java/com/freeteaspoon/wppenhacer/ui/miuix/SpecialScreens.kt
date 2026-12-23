@@ -1,34 +1,20 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
-import dev.hyperkit.ui.HyperDialogAction
-import dev.hyperkit.ui.HyperDialog
-import dev.hyperkit.ui.HyperPageStateKind
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.annotation.SuppressLint
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,28 +26,40 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.freeteaspoon.wppenhacer.R
 import com.freeteaspoon.wppenhacer.utils.RootDiagnostics
+import dev.hyperkit.motion.PreferenceExpansion
+import dev.hyperkit.ui.HyperDialog
+import dev.hyperkit.ui.HyperDialogActions
+import dev.hyperkit.ui.HyperPageStateKind
+import dev.hyperkit.ui.HyperShareButton
+import dev.hyperkit.ui.HyperTopBarIconButton
+import java.io.File
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.material.isRenderEffectSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.material.isRenderEffectSupported
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.io.File
 
 @Composable
 internal fun ManagerAppearanceScreen(
@@ -131,7 +129,7 @@ internal fun ManagerAppearanceScreen(
                         summary = stringResource(R.string.manager_monet_summary),
                         enabled = monetSupported,
                     )
-                    PreferenceReveal(visible = appearance.useMonet) {
+                    PreferenceExpansion(visible = appearance.useMonet) {
                         Column {
                             GlassPicker(
                                 title = stringResource(R.string.manager_palette_style),
@@ -453,19 +451,12 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
     HyperDialog(show = restartRequired && !fixing && !fixingDenylist, title = stringResource(R.string.diag_hma_fix_reboot_title),
         summary = stringResource(R.string.diag_hma_fix_reboot_message),
         onDismissRequest = model::dismissHmaRestart) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HyperDialogAction(
-                text = stringResource(R.string.diag_hma_fix_later),
-                onClick = model::dismissHmaRestart,
-                modifier = Modifier.weight(1f),
-            )
-            HyperDialogAction(
-                text = stringResource(R.string.diag_hma_fix_reboot_now),
-                onClick = { model.rebootAfterHmaFix() },
-                modifier = Modifier.weight(1f),
-                role = GlassDialogButtonRole.Primary,
-            )
-        }
+        HyperDialogActions(
+            cancelText = stringResource(R.string.diag_hma_fix_later),
+            confirmText = stringResource(R.string.diag_hma_fix_reboot_now),
+            onCancel = model::dismissHmaRestart,
+            onConfirm = { model.rebootAfterHmaFix() },
+        )
     }
 }
 
@@ -540,15 +531,16 @@ internal fun ManagerRecordingsScreen(onBack: () -> Unit, onNavigate: (ManagerRou
         actions = {
             if (visible.isNotEmpty()) {
                 if (selectedPaths.isNotEmpty()) {
-                    GlassIconButton(onClick = {
+                    HyperShareButton(contentDescription = stringResource(R.string.share), onClick = {
                         val uris = ArrayList(selectedPaths.map { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(it)) })
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND_MULTIPLE).setType("audio/*")
                             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), resources.getString(R.string.share)))
-                    }) { top.yukonga.miuix.kmp.basic.Icon(rememberSymbolPainter(MiuixIcons.Symbol.Share), stringResource(R.string.share), Modifier.size(28.dp)) }
+                    })
                 }
-                GlassIconButton(onClick = { deletingSnapshot = if (selectedPaths.isEmpty()) visible.map { it.file.absolutePath }.toSet() else selectedPaths; confirmDelete = true }) {
-                    top.yukonga.miuix.kmp.basic.Icon(rememberSymbolPainter(MiuixIcons.Symbol.Delete), stringResource(R.string.delete), Modifier.size(28.dp))
-                }
+                HyperTopBarIconButton(MiuixIcons.Symbol.Delete, stringResource(R.string.delete), onClick = {
+                    deletingSnapshot = if (selectedPaths.isEmpty()) visible.map { it.file.absolutePath }.toSet() else selectedPaths
+                    confirmDelete = true
+                })
                 val items = RecordingSort.entries.map { mode -> top.yukonga.miuix.kmp.basic.DropdownItem(
                     resources.getString(when (mode) {
                         RecordingSort.DATE -> R.string.manager_sort_date
@@ -715,9 +707,7 @@ internal fun ManagerThemeEditorScreen(folderName: String, onBack: () -> Unit) {
         onRetry = { rendererFailed = false; rendererGeneration++; model.loadEditor(folderName) },
         actions = {
             if (webView != null) {
-                GlassIconButton(onClick = { save() }) {
-                    top.yukonga.miuix.kmp.basic.Icon(rememberSymbolPainter(MiuixIcons.Symbol.Ok), stringResource(R.string.manager_save), Modifier.size(28.dp))
-                }
+                HyperTopBarIconButton(MiuixIcons.Symbol.Ok, stringResource(R.string.manager_save), onClick = { save() })
                 GlassMenu(entries = listOf(top.yukonga.miuix.kmp.basic.DropdownEntry(listOf(
                     top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.import_image), onClick = { importImage.launch(arrayOf("image/*")) }),
                     top.yukonga.miuix.kmp.basic.DropdownItem(stringResource(R.string.manager_apply), onClick = { save(true) }),

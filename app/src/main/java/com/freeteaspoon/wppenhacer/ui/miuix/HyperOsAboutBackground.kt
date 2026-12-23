@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
@@ -84,6 +85,8 @@ private fun Os3ShaderBackground(
         }
         var targetStage = floor(colorStage.value) + 1f
         while (isActive) {
+            // Both shader clocks must respect Compose's infinite animation policy.
+            withInfiniteAnimationFrameNanos { }
             snapshotFlow { currentAlpha() > 0f }.first { it }
             delay((preset.colorInterpPeriod * 1000).toLong())
             snapshotFlow { currentAlpha() > 0f }.first { it }

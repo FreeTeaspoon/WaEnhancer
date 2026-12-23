@@ -1,6 +1,5 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
-import dev.hyperkit.ui.HyperPageStateKind
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +14,13 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.freeteaspoon.wppenhacer.R
+import dev.hyperkit.test.assertHorizontalRowSpaced
+import dev.hyperkit.test.assertNoOverlapWith
+import dev.hyperkit.test.assertSingleLineLabel
+import dev.hyperkit.ui.HyperDialog
+import dev.hyperkit.ui.HyperPageStateKind
+import dev.hyperkit.ui.HyperSearchButton
+import dev.hyperkit.ui.HyperShareButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.*
@@ -25,6 +31,44 @@ import top.yukonga.miuix.kmp.basic.Text
 
 class ManagerStateAndListTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test fun sharedBarSpacesActionsAndDialogKeepsItsCopyDuringExit() {
+        val visible = mutableStateOf(false)
+        rule.setContent {
+            ManagerTheme(ManagerAppearanceSettings()) {
+                ManagerDetailScaffold("Tools", false, {}, actions = {
+                    HyperSearchButton(onClick = { visible.value = true })
+                    HyperShareButton(onClick = {})
+                }) {}
+                HyperDialog(
+                    show = visible.value,
+                    title = if (visible.value) "Restart apps" else null,
+                    summary = if (visible.value) "Calls will end" else null,
+                    onDismissRequest = { visible.value = false },
+                ) {
+                    ManagerDialogActions({ visible.value = false }, "Restart") { visible.value = false }
+                }
+            }
+        }
+        val search = rule.onNodeWithTag("hyper_topbar_search", true)
+        val share = rule.onNodeWithTag("hyper_topbar_share", true)
+        assertHorizontalRowSpaced(listOf(search, share))
+        rule.onNodeWithTag("hyper_topbar_back", true).assertNoOverlapWith(search)
+        search.performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Restart", true).assertSingleLineLabel()
+        rule.mainClock.autoAdvance = false
+        try {
+            rule.onNodeWithText("Restart").performClick()
+            rule.mainClock.advanceTimeBy(32)
+            rule.onNodeWithText("Restart apps", true).assertExists()
+            rule.onNodeWithText("Calls will end", true).assertExists()
+            rule.mainClock.advanceTimeBy(800)
+            rule.onNodeWithText("Restart apps", true).assertDoesNotExist()
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+    }
 
     @Test fun consecutiveInstantOperationsCannotLeaveTheirHostLocked() {
         val operation = ManagerOperation()
@@ -87,24 +131,23 @@ class ManagerStateAndListTest {
                     Modifier.fillMaxSize(), onRetry = { retried = true }, content = {})
             }
         }
-        rule.onNodeWithContentDescription("Unable to load. Check access").assertHasNoClickAction()
+        rule.onNodeWithContentDescription("Unable to load, Check access").assertHasNoClickAction()
         rule.onNodeWithText("Check access", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithText(retryLabel).assertHasClickAction().performClick()
         rule.runOnIdle { assertTrue(retried) }
     }
 
     @Test fun searchKeepsFocusWhenResultsChangeToEmptyAndBack() {
-        val query = mutableStateOf("")
         rule.setContent {
             ManagerTheme(ManagerAppearanceSettings()) {
-                ManagerSearchContent(ManagerUiState(specs = listOf(
+                ManagerSearchOverlay(ManagerUiState(specs = listOf(
                     PreferenceSpec("sample", PreferenceSource.GENERAL, "General", "Sample", null, PreferenceKind.SWITCH)
-                )), query.value, { query.value = it }, {}, "Features", false, null)
+                )), expanded = true, onDismiss = {}, onNavigate = {})
             }
         }
-        rule.onNodeWithTag("features-search").performClick().performTextInput("unmatched")
-        rule.onNodeWithTag("features-search").assertIsFocused().performTextReplacement("sample")
-        rule.onNodeWithTag("features-search").assertIsFocused()
+        rule.onNode(hasSetTextAction(), true).performClick().performTextInput("unmatched")
+        rule.onNode(hasSetTextAction(), true).assertIsFocused().performTextReplacement("sample")
+        rule.onNode(hasSetTextAction(), true).assertIsFocused()
         rule.onNodeWithText("Sample").assertIsDisplayed()
     }
 

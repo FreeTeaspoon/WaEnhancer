@@ -3,7 +3,9 @@ package com.freeteaspoon.wppenhacer
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
@@ -27,6 +29,20 @@ import java.util.Locale
 class App : ModuleApplication() {
     private lateinit var remotePreferencesSync: RemotePreferencesSync
 
+    private val launcherListener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+        if (key == null || key == "hide_launcher_icon") syncLauncherIcon(prefs)
+    }
+
+    private fun syncLauncherIcon(prefs: SharedPreferences) {
+        // The alias uses the manifest namespace even in the .w4b flavor.
+        val alias = ComponentName(this, "com.freeteaspoon.wppenhacer.activities.LauncherActivity")
+        val state = if (prefs.all["hide_launcher_icon"] == true) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        if (packageManager.getComponentEnabledSetting(alias) != state) {
+            packageManager.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP)
+        }
+    }
+
     @SuppressLint("ApplySharedPref")
     override fun onCreate() {
         super.onCreate()
@@ -41,6 +57,8 @@ class App : ModuleApplication() {
             val mode = sharedPreferences.getString("thememode", "0")!!.toInt()
             setThemeMode(mode)
             changeLanguage(this)
+            sharedPreferences.registerOnSharedPreferenceChangeListener(launcherListener)
+            syncLauncherIcon(sharedPreferences)
         } catch (e: Exception) {
             Utils.showToast("[PREFS] Error accessing app data: ${e.message}")
         }

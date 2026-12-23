@@ -28,7 +28,13 @@ class PreferenceParityTest {
             "FileReaderPreference", "ContactPickerPreference", "ThemePreference", "Preference",
         )
         val keyed = preferenceElements()
-        assertEquals("Update the Miuix registry when upstream adds or removes settings", 158, keyed.size)
+        assertEquals("Update the Miuix registry when upstream adds or removes settings", 162, keyed.size)
+        val controls = keyed.associate { it.xmlKey() to it.tagName.substringAfterLast('.') }
+        assertEquals("ListPreference", controls["jump_first_message_mode"])
+        assertEquals("ListPreference", controls["bottom_bar_mode"])
+        assertEquals("MultiSelectListPreference", controls["toastdeleted_sources"])
+        assertEquals("MaterialSwitchPreference", controls["tick_receipt_info"])
+        assertEquals("MaterialSwitchPreference", controls["hide_launcher_icon"])
         assertTrue(keyed.any { it.xmlKey() == "native_igstatus" })
         assertTrue(keyed.any { it.xmlKey() == "call_block_notification_enabled" })
         assertFalse(keyed.any { it.xmlKey() == "bootloader_spoofer" })

@@ -31,6 +31,36 @@ class ManagerParityTest {
         rule.waitForIdle()
     }
 
+    @Test fun launcherVisibilityPreservesManagerAccessAndRestoresTheAlias() {
+        val context = rule.activity
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val spec = PreferenceRegistry.build(context).single { it.key == "hide_launcher_icon" }
+        val controller = PreferenceController(context, prefs)
+        val original = prefs.all.filterKeys { it == spec.key || it == "open_wae" }
+        val pm = context.packageManager
+        val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER).setPackage(context.packageName)
+        try {
+            rule.runOnIdle {
+                prefs.edit().putBoolean("open_wae", false).commit()
+                controller.put(spec, true)
+            }
+            rule.waitForIdle()
+            assertEquals(null, pm.resolveActivity(launcher, 0)?.activityInfo)
+            assertEquals(MiuixMainActivity::class.java.name, pm.getLaunchIntentForPackage(context.packageName)?.component?.className)
+            assertEquals(true, prefs.getBoolean("open_wae", false))
+            rule.runOnIdle { controller.put(spec, false) }
+            rule.waitForIdle()
+            assertEquals("com.freeteaspoon.wppenhacer.activities.LauncherActivity", pm.resolveActivity(launcher, 0)?.activityInfo?.name)
+        } finally {
+            rule.runOnIdle {
+                val editor = prefs.edit().remove(spec.key).remove("open_wae")
+                original.forEach { (key, value) -> editor.putBoolean(key, value as Boolean) }
+                editor.commit()
+            }
+        }
+    }
+
     @Test fun fileImportMatchesPlatformStorageAccess() {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(rule.activity)
         val previous = prefs.all["wallpaper"] as? Boolean
@@ -70,7 +100,8 @@ class ManagerParityTest {
 
     private fun openFilePreference(key: String) {
         primaryTab(PrimaryDestination.FEATURES).performClick()
-        rule.onNodeWithTag("features-search", true).performTextInput(key)
+        rule.onNodeWithTag("hyper_topbar_search", true).performClick()
+        rule.onNode(androidx.compose.ui.test.hasSetTextAction(), true).performTextInput(key)
         val spec = PreferenceRegistry.build(rule.activity).first { it.key == key }
         rule.onNodeWithText(spec.title, true).performClick()
         rule.waitForIdle()
@@ -84,7 +115,8 @@ class ManagerParityTest {
         try {
             rule.runOnIdle { prefs.edit().putBoolean("custom_filters", false).commit() }
             primaryTab(PrimaryDestination.FEATURES).performClick()
-            rule.onNodeWithTag("features-search", true).performTextInput("custom_filters")
+            rule.onNodeWithTag("hyper_topbar_search", true).performClick()
+            rule.onNode(androidx.compose.ui.test.hasSetTextAction(), true).performTextInput("custom_filters")
             val spec = PreferenceRegistry.build(rule.activity).first { it.key == "custom_filters" }
             rule.onNodeWithText(spec.title, true).performClick()
             rule.waitForIdle()
@@ -174,7 +206,8 @@ class ManagerParityTest {
 
     @Test fun featureSettingsUseChildRoutesAndReturnToFeatures() {
         primaryTab(PrimaryDestination.FEATURES).performClick()
-        rule.onNodeWithTag("features-search", true).performTextInput("wallpaper_file")
+        rule.onNodeWithTag("hyper_topbar_search", true).performClick()
+        rule.onNode(androidx.compose.ui.test.hasSetTextAction(), true).performTextInput("wallpaper_file")
         rule.waitForIdle()
         val spec = PreferenceRegistry.build(rule.activity).first { it.key == "wallpaper_file" }
         rule.onNodeWithText(spec.title, true).performClick()
@@ -183,7 +216,7 @@ class ManagerParityTest {
         rule.onNodeWithTag("preference-${spec.key}", true).assertIsDisplayed()
         rule.onNodeWithContentDescription(text(R.string.manager_back), true).performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("features-search", true).assertIsDisplayed()
+        rule.onNodeWithTag("hyper_topbar_search", true).assertIsDisplayed()
     }
 
     @Test fun backDuringTabMotionReturnsToHome() {

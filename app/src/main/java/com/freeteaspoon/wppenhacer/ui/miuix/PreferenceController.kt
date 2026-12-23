@@ -20,6 +20,7 @@ internal class PreferenceController(
             return
         }
         preferences.edit(commit = spec.key == ManagerAppearanceSettings.KEY_FORCE_ENGLISH) {
+            if (spec.key == "hide_launcher_icon" && value == true) putBoolean("open_wae", true)
             when (spec.kind) {
                 PreferenceKind.SWITCH -> putBoolean(spec.key, value as Boolean)
                 PreferenceKind.MULTI_LIST -> @Suppress("UNCHECKED_CAST") putStringSet(spec.key, value as Set<String>)
@@ -52,6 +53,7 @@ internal class PreferenceController(
                     is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
                 }
             }
+            if (values["hide_launcher_icon"] == true) putBoolean("open_wae", true)
         }
         PreferenceSnapshot.syncNow(context, preferences)
         context.sendBroadcast(Intent(BuildConfig.APPLICATION_ID + ".MANUAL_RESTART"))
@@ -67,6 +69,7 @@ internal class PreferenceController(
         val bool: (String) -> Boolean = { values[it] as? Boolean ?: false }
         val string: (String, String) -> String = { key, fallback -> values[key] as? String ?: fallback }
         return when (spec.key) {
+            "open_wae" -> !bool("hide_launcher_icon")
             "changecolor_mode" -> bool("changecolor") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             "primary_color", "background_color", "text_color" ->
                 bool("changecolor") && string("changecolor_mode", "manual") != "monet"

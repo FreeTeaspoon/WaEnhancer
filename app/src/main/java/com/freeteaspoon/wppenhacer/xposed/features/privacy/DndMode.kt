@@ -1,20 +1,19 @@
 package com.freeteaspoon.wppenhacer.xposed.features.privacy
 
 import android.content.SharedPreferences
+import com.highcapable.yukihookapi.hook.param.HookParam
 import com.freeteaspoon.wppenhacer.xposed.core.Feature
 import com.freeteaspoon.wppenhacer.xposed.core.WppCore.getPrivBoolean
 import com.freeteaspoon.wppenhacer.xposed.core.devkit.Unobfuscator.getMethodDescriptor
+import com.freeteaspoon.wppenhacer.xposed.core.devkit.Unobfuscator.loadCallingIncomingPushMethod
 import com.freeteaspoon.wppenhacer.xposed.core.devkit.Unobfuscator.loadDndModeMethod
 
 class DndMode(loader: ClassLoader, preferences: SharedPreferences) : Feature(loader, preferences) {
 
     override fun doHook() {
         if (!getPrivBoolean("dndmode", false)) return
-        val dndMethod = loadDndModeMethod(classLoader)
-        logDebug(getMethodDescriptor(dndMethod))
-        dndMethod.hook {
-            replaceUnit { }
-        }
+        loadDndModeMethod(classLoader).hook().intercept()
+        loadCallingIncomingPushMethod(classLoader)?.hook()?.intercept()
     }
 
     override fun getPluginName(): String {

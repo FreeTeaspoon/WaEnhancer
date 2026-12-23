@@ -56,6 +56,8 @@ internal object PreferenceRegistry {
                                 entries = parser.textArray(context.resources, "entries"),
                                 entryValues = parser.textArray(context.resources, "entryValues"),
                                 defaultValue = parser.rawAttribute("defaultValue"),
+                                defaultSelection = if (tag == "MultiSelectListPreference")
+                                    parser.textArray(context.resources, "defaultValue").toSet() else emptySet(),
                                 dependency = parser.rawAttribute("dependency"),
                                 enabledByXml = parser.rawAttribute("enabled")?.toBooleanStrictOrNull() ?: true,
                                 minimum = parser.rawAttribute("minValue")?.toFloatOrNull()

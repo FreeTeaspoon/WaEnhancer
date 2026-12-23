@@ -6,6 +6,18 @@ import org.junit.Test
 
 class ManagerModelsTest {
     @Test
+    fun upstreamDefaultsRespectOldJumpToggleAndExplicitEmptySelections() {
+        val jump = PreferenceSpec("jump_first_message_mode", PreferenceSource.CONVERSATION, "", "", null, PreferenceKind.LIST)
+        assertEquals("menu", jump.displayValue(mapOf("jump_first_message" to true)))
+        assertEquals("disabled", jump.displayValue(emptyMap<String, Any>()))
+        assertEquals("scroll_button", jump.displayValue(mapOf("jump_first_message" to true, jump.key to "scroll_button")))
+        val filter = jump.copy(key = "toastdeleted_sources", kind = PreferenceKind.MULTI_LIST,
+            defaultSelection = setOf("private", "groups", "status"))
+        assertEquals(filter.defaultSelection, filter.displayValue(emptyMap<String, Any>()))
+        assertEquals(emptySet<String>(), filter.displayValue(mapOf(filter.key to emptySet<String>())))
+    }
+
+    @Test
     fun transcriptionKeySummariesNeverExposeStoredCredentials() {
         val secret = "audit-placeholder-key"
         listOf("assemblyai_key", "groq_api_key").forEach { key ->

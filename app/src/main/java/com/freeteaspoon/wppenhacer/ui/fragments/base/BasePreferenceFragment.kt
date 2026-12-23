@@ -200,6 +200,19 @@ abstract class BasePreferenceFragment : PreferenceFragmentCompat(),
                 }
                 true
             }
+
+        findPreference<MaterialSwitchPreference>("hide_launcher_icon")?.onPreferenceChangeListener =
+            Preference.OnPreferenceChangeListener { _, newValue ->
+                if (newValue is Boolean && newValue) {
+                    prefs.edit().putBoolean("open_wae", true).apply()
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.hide_launcher_icon_dialog_title)
+                        .setMessage(R.string.hide_launcher_icon_dialog_msg)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
+                true
+            }
     }
 
     private fun checkStoragePermission(newValue: Any?): Boolean {

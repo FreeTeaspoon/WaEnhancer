@@ -1,18 +1,17 @@
-WaEnhancer 1.6.8
-
-[UPDATED]
-* Merged upstream through 1f581f4b. Supports WhatsApp and WhatsApp Business 2.26.38.xx through 2.26.46.xx.
+WaEnhancer 1.7.1
 
 [NEW]
-* Long-press a voice note's speed badge to adjust playback speed with a slider.
-* Record high-quality voice notes at 48 kHz and choose the noise suppression level.
-* Download video notes and show remaining time in the status viewer.
+* Search all features from the top bar in the HyperKit manager.
+* Choose which chats show deleted-message notifications, where to show the jump-to-first-message action and how to label the bottom tabs.
+* Hide the launcher icon and reopen the manager from WhatsApp or the Xposed framework.
+* Tap sent-message ticks for delivery details and download cover photos.
+* Added support for WhatsApp 2.26.49.93
+
+[IMPROVED]
+* The Chats and Groups tab badges now count the same unread chats WhatsApp counts, so channels, status and hidden chats no longer raise them and chats marked as unread are counted
+* WhatsApp uses less memory over time: closed chats and screens are no longer kept in memory, and caches that grew for the whole session are now cleared
+* WhatsApp starts faster after an update, since several hook lookups now need a single search
 
 [FIXED]
-* Fixed launch crashes with separated groups, newer feature-flag resolution, status profile photos, and open-chat detection on tablets.
-* The hook loading notification clears after startup and expires if WhatsApp closes during loading.
-* Fixed video sends with unsupported AAC audio and system-bar flicker over the Home wallpaper. Custom colors temporarily disable WhatsApp themes and restore the user's choice when turned off.
-* The manager's stock Android launch window follows its saved theme.
-
-[COMPATIBILITY]
-* Requires Android 13 or later and an Xposed framework supporting libxposed API 101.
+* Fixed the Home tabs failing to load with "Separate groups" on WhatsApp 2.26.49.93
+* Fixed WaEnhancer crashing when the screen was closed or rotated while backing up or restoring stickers

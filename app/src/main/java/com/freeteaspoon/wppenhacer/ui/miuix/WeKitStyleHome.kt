@@ -4,22 +4,20 @@
  */
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -28,9 +26,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.freeteaspoon.wppenhacer.BuildConfig
 import com.freeteaspoon.wppenhacer.R
+import dev.hyperkit.mod.HyperModuleStatusCard
+import dev.hyperkit.mod.HyperModuleTone
+import dev.hyperkit.motion.BlurMotionText
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -44,7 +43,6 @@ internal fun WeKitStyleHomeDashboard(
     businessVersion: String?,
     onOpenFeatures: () -> Unit,
 ) {
-    val isDark = LocalManagerDarkMode.current
     val whatsappLabel = stringResource(R.string.manager_whatsapp)
     val businessLabel = stringResource(R.string.manager_whatsapp_business)
     val hookedApps = buildList {
@@ -61,12 +59,25 @@ internal fun WeKitStyleHomeDashboard(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        ModuleStatusHeroCard(
-            active = moduleActive,
-            isDark = isDark,
-            detail = statusDetail,
-            onClick = onOpenFeatures,
-        )
+        // The shared card reads isSystemInDarkTheme. Respect the manager's explicit theme too.
+        val dark = LocalManagerDarkMode.current
+        val configuration = LocalConfiguration.current
+        val cardConfiguration = remember(configuration, dark) {
+            Configuration(configuration).apply {
+                val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+            }
+        }
+        CompositionLocalProvider(LocalConfiguration provides cardConfiguration) {
+            HyperModuleStatusCard(
+                title = stringResource(if (moduleActive) R.string.manager_module_active else R.string.manager_module_unknown),
+                summary = stringResource(if (moduleActive) R.string.manager_module_active_summary else R.string.manager_module_unknown_summary),
+                detail = statusDetail,
+                tone = if (moduleActive) HyperModuleTone.Success else HyperModuleTone.Neutral,
+                iconPainter = painterResource(if (moduleActive) R.drawable.ic_status_success else R.drawable.ic_status_unknown),
+                onClick = onOpenFeatures,
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -111,84 +122,6 @@ internal fun WeKitStyleHomeDashboard(
 }
 
 @Composable
-private fun ModuleStatusHeroCard(
-    active: Boolean,
-    isDark: Boolean,
-    detail: String,
-    onClick: () -> Unit,
-) {
-    val containerColor = if (active) {
-        when {
-            MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.secondaryContainer
-            isDark -> Color(0xFF1A3825)
-            else -> Color(0xFFDFFAE4)
-        }
-    } else {
-        MiuixTheme.colorScheme.surfaceContainer
-    }
-    val iconRes = if (active) R.drawable.ic_status_success else R.drawable.ic_status_unknown
-    val iconTint = if (active) {
-        Color(0xFF36D167)
-    } else {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.45f)
-    }
-    val title = stringResource(if (active) R.string.manager_module_active else R.string.manager_module_unknown)
-    val summary = stringResource(if (active) R.string.manager_module_active_summary else R.string.manager_module_unknown_summary)
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors(color = containerColor),
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(0.dp),
-        showIndication = true,
-        pressFeedbackType = PressFeedbackType.Tilt,
-        onClick = onClick,
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = 50.dp, y = 38.dp),
-                contentAlignment = Alignment.BottomEnd,
-            ) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(170.dp),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = summary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                )
-                Spacer(Modifier.height(36.dp))
-                Text(
-                    text = detail,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun CountCard(modifier: Modifier, label: String, value: String, onClick: () -> Unit) {
     Card(
         modifier = modifier,
@@ -205,9 +138,9 @@ private fun CountCard(modifier: Modifier, label: String, value: String, onClick:
                 fontSize = 15.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
-            Text(
+            BlurMotionText(
                 text = value,
-                fontSize = 26.sp,
+                style = MiuixTheme.textStyles.main.copy(fontSize = 26.sp),
                 fontWeight = FontWeight.SemiBold,
                 color = MiuixTheme.colorScheme.onSurface,
             )

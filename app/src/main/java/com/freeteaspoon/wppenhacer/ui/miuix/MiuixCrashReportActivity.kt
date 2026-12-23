@@ -7,7 +7,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -16,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.preference.PreferenceManager
 import com.freeteaspoon.wppenhacer.R
 import com.freeteaspoon.wppenhacer.activities.CrashReportActivity
+import dev.hyperkit.ui.HyperShareButton
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
@@ -23,10 +23,8 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 class MiuixCrashReportActivity : ComponentActivity() {
@@ -46,7 +44,8 @@ class MiuixCrashReportActivity : ComponentActivity() {
                         wide = false,
                         onBack = ::finish,
                         actions = {
-                            GlassIconButton(
+                            HyperShareButton(
+                                contentDescription = getString(R.string.share),
                                 onClick = {
                                     startActivity(
                                         Intent.createChooser(
@@ -57,13 +56,7 @@ class MiuixCrashReportActivity : ComponentActivity() {
                                         ),
                                     )
                                 },
-                            ) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
-                                    contentDescription = getString(R.string.share),
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
+                            )
                         },
                     ) {
                         item("summary") {

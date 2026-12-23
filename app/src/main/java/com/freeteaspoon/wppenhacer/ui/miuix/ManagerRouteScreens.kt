@@ -1,17 +1,9 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.freeteaspoon.wppenhacer.R
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
 internal fun ManagerRouteScreen(
@@ -37,7 +29,7 @@ internal fun ManagerRouteScreen(
             highlightKey = route.highlightKey, featureKey = route.key,
         )
         ManagerRoute.Credits -> ManagerCreditsScreen(onBack)
-        ManagerRoute.Search -> ManagerSearchScreen(state, onBack, onNavigate)
+        ManagerRoute.Search -> ManagerSearchOverlay(state, true, onBack, onNavigate)
         ManagerRoute.Appearance -> ManagerAppearanceScreen(
             appearance = state.appearance,
             controller = controller,
@@ -53,17 +45,6 @@ internal fun ManagerRouteScreen(
         ManagerRoute.ThemeManager -> ManagerThemeManagerScreen(state, onBack, onNavigate)
         is ManagerRoute.ThemeEditor -> ManagerThemeEditorScreen(route.folder, onBack)
     }
-}
-
-@Composable
-private fun ManagerSearchScreen(
-    state: ManagerUiState,
-    onBack: () -> Unit,
-    onNavigate: (ManagerRoute) -> Unit,
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    ManagerSearchContent(state, query, { query = it }, onNavigate,
-        stringResource(R.string.manager_search), false, onBack)
 }
 
 @Composable

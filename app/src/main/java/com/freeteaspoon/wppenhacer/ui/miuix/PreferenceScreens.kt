@@ -1,37 +1,34 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
-import dev.hyperkit.ui.HyperDialog
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.core.net.toUri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.freeteaspoon.wppenhacer.R
 import com.freeteaspoon.wppenhacer.utils.WhatsAppContactPickerLauncher
+import dev.hyperkit.ui.HyperDialog
+import dev.hyperkit.ui.HyperDialogAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,6 +64,7 @@ internal fun PreferencePageScreen(
     var pendingFileKey by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingContactsKey by rememberSaveable { mutableStateOf<String?>(null) }
     var afterDismiss by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showLauncherNotice by rememberSaveable { mutableStateOf(false) }
     var showStorageDialog by remember { mutableStateOf(false) }
     var openStorageSettingsAfterDismiss by remember { mutableStateOf(false) }
     val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -116,7 +114,7 @@ internal fun PreferencePageScreen(
                             if (spec.key == highlightKey) Modifier.bringIntoViewRequester(highlightRequester) else Modifier
                         )) { PreferenceSpecRow(
                             spec = spec,
-                            value = state.preferences[spec.key],
+                            value = spec.displayValue(state.preferences),
                             enabled = enabled,
                             highlighted = spec.key == highlightKey,
                             onEdit = {
@@ -126,7 +124,10 @@ internal fun PreferencePageScreen(
                             onPut = {
                                 if (spec.key in setOf("downloadstatus", "downloadviewonce") && it == true && !android.os.Environment.isExternalStorageManager()) {
                                     showStorageDialog = true
-                                } else controller.put(spec, it)
+                                } else {
+                                    controller.put(spec, it)
+                                    if (spec.key == "hide_launcher_icon" && it == true) showLauncherNotice = true
+                                }
                             },
                             onNavigate = onNavigate,
                         ) }
@@ -178,6 +179,14 @@ internal fun PreferencePageScreen(
                 showEditor = false
             },
         )
+    }
+    HyperDialog(
+        show = showLauncherNotice,
+        title = stringResource(R.string.hide_launcher_icon_dialog_title),
+        summary = stringResource(R.string.hide_launcher_icon_dialog_msg),
+        onDismissRequest = { showLauncherNotice = false },
+    ) {
+        HyperDialogAction(stringResource(android.R.string.ok), { showLauncherNotice = false }, Modifier.fillMaxWidth())
     }
     ManagerOperationHost(fileModel.operation)
     stickerModel?.let { StickerRestoreDialogs(it) }

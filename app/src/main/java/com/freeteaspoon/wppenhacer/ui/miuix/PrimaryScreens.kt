@@ -13,11 +13,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -26,9 +24,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.freeteaspoon.wppenhacer.BuildConfig
 import com.freeteaspoon.wppenhacer.R
 import com.highcapable.yukihookapi.YukiHook
@@ -58,6 +53,7 @@ internal fun ManagerPrimaryDestinationScreen(
     bottomPadding: Dp,
     onNavigate: (ManagerRoute) -> Unit,
     onSelectPrimary: (PrimaryDestination) -> Unit,
+    onSearch: () -> Unit,
 ) {
     when (destination) {
         PrimaryDestination.HOME -> ManagerHomeScreen(
@@ -66,7 +62,7 @@ internal fun ManagerPrimaryDestinationScreen(
             bottomPadding = bottomPadding,
             onOpenFeatures = { onSelectPrimary(PrimaryDestination.FEATURES) },
         )
-        PrimaryDestination.FEATURES -> ManagerFeaturesScreen(state, wide, bottomPadding, onNavigate)
+        PrimaryDestination.FEATURES -> ManagerFeaturesScreen(wide, bottomPadding, onNavigate, onSearch)
         PrimaryDestination.TOOLS -> ManagerToolsScreen(wide, bottomPadding, onNavigate)
     }
 }
@@ -108,7 +104,7 @@ private fun ManagerHomeScreen(
     val featureSwitches = state.specs.filter {
         it.kind == PreferenceKind.SWITCH && !it.isManagerAppearancePreference()
     }
-    val enabledFeatures = featureSwitches.count { state.preferences[it.key] == true }
+    val enabledFeatures = featureSwitches.count { it.displayValue(state.preferences) == true }
     ManagerDetailScaffold(
         title = stringResource(R.string.app_name),
         wide = wide,
@@ -127,35 +123,6 @@ private fun ManagerHomeScreen(
             )
         }
     }
-}
-
-@Composable
-private fun ManagerFeaturesScreen(
-    state: ManagerUiState,
-    wide: Boolean,
-    bottomPadding: Dp,
-    onNavigate: (ManagerRoute) -> Unit,
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val keyboard = LocalSoftwareKeyboardController.current
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = query.isNotBlank(),
-    ) {
-        query = ""
-        keyboard?.hide()
-    }
-    ManagerSearchContent(
-        state = state,
-        query = query,
-        onQueryChange = { query = it },
-        onNavigate = onNavigate,
-        title = stringResource(R.string.manager_features),
-        wide = wide,
-        onBack = null,
-        bottomPadding = bottomPadding,
-        showCategories = true,
-    )
 }
 
 @SuppressLint("BatteryLife")

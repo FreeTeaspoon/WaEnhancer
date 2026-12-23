@@ -60,11 +60,11 @@ class ManagerShellTest {
     }
 
     @Test
-    fun featuresTabKeepsSearchInThePage() {
+    fun featuresTabShowsSearchActionAndCategories() {
         val activity = composeRule.activity
         primaryTab(PrimaryDestination.FEATURES).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(activity.getString(R.string.manager_search_features), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("hyper_topbar_search", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText(activity.getString(R.string.manager_customize), useUnmergedTree = true).assertIsDisplayed()
     }
 
@@ -74,7 +74,8 @@ class ManagerShellTest {
         primaryTab(PrimaryDestination.FEATURES).performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("features-search", useUnmergedTree = true).performTextInput("block calls")
+        composeRule.onNodeWithTag("hyper_topbar_search", true).performClick()
+        composeRule.onNode(androidx.compose.ui.test.hasSetTextAction(), true).performTextInput("block calls")
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(activity.getString(R.string.call_blocker), useUnmergedTree = true).assertIsDisplayed()
@@ -84,7 +85,8 @@ class ManagerShellTest {
     fun tappingAbovePreferenceDialogWaitsForExitAnimation() {
         val title = composeRule.activity.getString(R.string.textonahora)
         primaryTab(PrimaryDestination.FEATURES).performClick()
-        composeRule.onNodeWithTag("features-search", useUnmergedTree = true).performTextInput("text_in_hour")
+        composeRule.onNodeWithTag("hyper_topbar_search", true).performClick()
+        composeRule.onNode(androidx.compose.ui.test.hasSetTextAction(), true).performTextInput("text_in_hour")
         composeRule.onNodeWithText(title, useUnmergedTree = true).performClick()
         composeRule.waitForIdle()
         // Search highlights the matching preference in its destination page.

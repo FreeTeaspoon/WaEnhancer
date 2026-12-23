@@ -3,8 +3,8 @@
 
 package com.freeteaspoon.wppenhacer.ui.miuix.hyperos
 
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -154,10 +154,10 @@ private class BgEffectNode(
                     snapshotFlow { alpha() > 0f }.first { it }
                     startOffset = animTime
                 }
-                val origin = withFrameNanos { it }
+                val origin = withInfiniteAnimationFrameNanos { it }
                 var lastEmit = origin
                 while (isActive && alpha() > 0f) {
-                    val now = withFrameNanos { it }
+                    val now = withInfiniteAnimationFrameNanos { it }
                     if (now - lastEmit < minDeltaNanos) continue
                     lastEmit = now
                     if (coroutineContext[androidx.compose.ui.MotionDurationScale]?.scaleFactor == 0f) continue

@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -60,6 +61,7 @@ internal fun ManagerMainShell(
     snackbarHostState: SnackbarHostState,
     rootTabBack: RootTabBackState,
 ) {
+    var searching by rememberSaveable { mutableStateOf(false) }
     val homeLabel = stringResource(R.string.manager_home)
     val featuresLabel = stringResource(R.string.manager_features)
     val toolsLabel = stringResource(R.string.manager_tools)
@@ -109,6 +111,7 @@ internal fun ManagerMainShell(
                     wide = wide,
                     bottomPadding = bottomPadding,
                     onNavigate = onNavigate,
+                    onSearch = { searching = true },
                     onSelectPrimary = { navigation.navigateTo(it.ordinal) },
                 )
             }
@@ -176,6 +179,18 @@ internal fun ManagerMainShell(
                 )
             }
         }
+        // Cover both the compact bar and the wide rail, outside the pager's gesture handling.
+        ManagerSearchOverlay(
+            state = state,
+            expanded = searching,
+            onDismiss = { searching = false },
+            onNavigate = { target ->
+                if (searching) {
+                    searching = false
+                    onNavigate(target)
+                }
+            },
+        )
     }
 }
 

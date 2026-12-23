@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.freeteaspoon.wppenhacer.ui.miuix.GlassMenuPage
+import dev.hyperkit.motion.HyperNavTransition
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
@@ -14,7 +15,6 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal sealed interface ManagerStackRoute : NavKey {
@@ -70,7 +70,7 @@ internal fun ManagerStackNavigator(
     NavDisplay(
         backStack = stack,
         onBack = ::popTop,
-        transition = NavTransitions.MiuixDefault,
+        transition = HyperNavTransition,
         enablePredictiveBack = enablePredictiveBack,
         effects = NavDisplayEffects(
             enableCornerClip = true,

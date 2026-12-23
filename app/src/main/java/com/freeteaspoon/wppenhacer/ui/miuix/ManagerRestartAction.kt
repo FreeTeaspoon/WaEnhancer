@@ -1,16 +1,12 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
-import dev.hyperkit.ui.HyperDialog
 import android.app.Application
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -19,16 +15,15 @@ import androidx.lifecycle.viewModelScope
 import com.freeteaspoon.wppenhacer.App
 import com.freeteaspoon.wppenhacer.R
 import com.freeteaspoon.wppenhacer.utils.WhatsAppContactPickerLauncher
+import dev.hyperkit.ui.HyperDialog
+import dev.hyperkit.ui.HyperTopBarIconButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 internal class ManagerInstalledApps(app: Application) : AndroidViewModel(app) {
     private val _packages = MutableStateFlow<List<String>>(emptyList())
@@ -52,13 +47,11 @@ internal fun ManagerRestartAction() {
     var confirmed by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refresh() }
     if (packages.isNotEmpty()) {
-        GlassIconButton(onClick = { affected = packages; show = true }) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                contentDescription = stringResource(R.string.manager_restart_apps),
-                modifier = Modifier.size(28.dp),
-            )
-        }
+        HyperTopBarIconButton(
+            symbol = MiuixIcons.Symbol.Refresh,
+            contentDescription = stringResource(R.string.manager_restart_apps),
+            onClick = { affected = packages; show = true },
+        )
     }
     HyperDialog(
         show = show,

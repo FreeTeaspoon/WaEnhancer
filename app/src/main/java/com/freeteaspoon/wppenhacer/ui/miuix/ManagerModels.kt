@@ -111,7 +111,16 @@ internal data class PreferenceSpec(
     val maximum: Float = 100f,
     val step: Float = 1f,
     val maxLength: Int = 256,
-)
+    val defaultSelection: Set<String> = emptySet(),
+) {
+    fun displayValue(values: Map<String, *>): Any? = values[key] ?: when {
+        key == "jump_first_message_mode" -> if (values["jump_first_message"] == true) "menu" else "disabled"
+        kind == PreferenceKind.MULTI_LIST -> defaultSelection
+        kind == PreferenceKind.SWITCH -> defaultValue.toBoolean()
+        kind == PreferenceKind.LIST -> defaultValue
+        else -> null
+    }
+}
 
 internal fun PreferenceSpec.isManagerAppearancePreference(): Boolean = key in setOf(
     ManagerAppearanceSettings.KEY_THEME_MODE,

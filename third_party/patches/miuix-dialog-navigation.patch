@@ -107,20 +107,26 @@ index a836de70..387a27cf 100644
                          transitionState.direction == NavigationEventTransitionState.TRANSITIONING_BACK
                      ) {
 diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
-index 2b6de63e..1f339f1b 100644
+index 2b6de63e..733157c9 100644
 --- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
 +++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/overlay/OverlayDialog.kt
-@@ -3,6 +3,10 @@
+@@ -5,12 +5,16 @@ package top.yukonga.miuix.kmp.overlay
 
- package top.yukonga.miuix.kmp.overlay
-
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.layout.fillMaxSize
-+import androidx.compose.ui.semantics.dialog
-+import androidx.compose.ui.semantics.semantics
  import androidx.compose.animation.EnterTransition
  import androidx.compose.animation.ExitTransition
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
  import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.semantics.dialog
++import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.DpSize
+ import top.yukonga.miuix.kmp.layout.DialogContentLayout
 @@ -93,7 +97,7 @@ fun OverlayDialog(
                  enableAutoLargeScreen = false,
                  renderInRootScaffold = renderInRootScaffold,

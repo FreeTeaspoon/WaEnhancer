@@ -352,17 +352,17 @@ index d7fec5e0..79cddc5a 100644
          )
      }
 diff --git a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/PredictiveBackHandler.kt b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/PredictiveBackHandler.kt
-index b9eaec83..acf22d65 100644
+index b9eaec83..c3692b38 100644
 --- a/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/PredictiveBackHandler.kt
 +++ b/miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/gesture/PredictiveBackHandler.kt
-@@ -112,6 +112,7 @@ fun PredictiveBackHandler(
- @Composable
- internal fun PredictiveBackHandlerWithSessions(
-     enabled: Boolean,
-+    progressEnabled: Boolean = true,
+@@ -115,6 +115,7 @@ internal fun PredictiveBackHandlerWithSessions(
      onProgress: suspend (sessionId: Long, events: Flow<NavBackEvent>) -> Unit,
      onCommit: (sessionId: Long?) -> Unit,
      onCancel: (sessionId: Long) -> Unit,
++    progressEnabled: Boolean = true,
+ ) {
+     // No dispatcher owner means the host has no back-event source at all (never the case on
+     // Android or under the multiplatform window hosts); the handler is simply inert then.
 @@ -124,6 +125,7 @@ internal fun PredictiveBackHandlerWithSessions(
      val handler = remember(dispatcher, scope) { NavigationEventFlowAdapter(scope) }
      SideEffect {
@@ -381,7 +381,7 @@ index b9eaec83..acf22d65 100644
      var currentOnCancel: (sessionId: Long) -> Unit = {}
 @@ -178,6 +181,8 @@ internal class NavigationEventFlowAdapter(
      override fun onBackCancelled() = handleBackCancelled()
- 
+
      internal fun handleBackStarted(event: NavigationEvent) {
 +        // Keep the handler registered and treat a completed Back as a discrete pop.
 +        if (!progressEnabled) return
@@ -389,10 +389,18 @@ index b9eaec83..acf22d65 100644
          val ch = Channel<NavBackEvent>(capacity = Channel.UNLIMITED)
          channel = ch
 diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt
-index b99ef2bf..a608fe37 100644
+index b99ef2bf..f7a8f881 100644
 --- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt
 +++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/PullToRefresh.kt
-@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
+@@ -29,6 +29,7 @@ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.State
+ import androidx.compose.runtime.computedStateOf
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.movableContentOf
+ import androidx.compose.runtime.mutableFloatStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -64,6 +65,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
  import androidx.compose.ui.platform.LocalWindowInfo
  import androidx.compose.ui.text.TextStyle
  import androidx.compose.ui.text.font.FontWeight
@@ -400,7 +408,7 @@ index b99ef2bf..a608fe37 100644
  import androidx.compose.ui.unit.Constraints
  import androidx.compose.ui.unit.Density
  import androidx.compose.ui.unit.Dp
-@@ -137,6 +138,8 @@ fun PullToRefresh(
+@@ -137,6 +139,8 @@ fun PullToRefresh(
      isRefreshing: Boolean,
      onRefresh: () -> Unit,
      modifier: Modifier = Modifier,
@@ -409,7 +417,7 @@ index b99ef2bf..a608fe37 100644
      pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
      contentPadding: PaddingValues = PaddingValues(0.dp),
      topAppBarScrollBehavior: ScrollBehavior? = null,
-@@ -145,11 +148,13 @@ fun PullToRefresh(
+@@ -145,11 +149,13 @@ fun PullToRefresh(
      refreshTexts: List<String> = PullToRefreshDefaults.refreshTexts,
      refreshTextStyle: TextStyle = PullToRefreshDefaults.refreshTextStyle,
      onPullProgress: ((Float) -> Unit)? = null,
@@ -424,7 +432,7 @@ index b99ef2bf..a608fe37 100644
      val currentIsRefreshing by rememberUpdatedState(isRefreshing)
      // Level reader for long-lived closures; capturing the raw Boolean would freeze it.
      val isRefreshingNow: () -> Boolean = remember { { currentIsRefreshing } }
-@@ -191,6 +196,7 @@ fun PullToRefresh(
+@@ -191,6 +197,7 @@ fun PullToRefresh(
                  pullToRefreshState,
                  topAppBarScrollBehavior,
                  overScrollState,
@@ -432,7 +440,7 @@ index b99ef2bf..a608fe37 100644
              )
          }
  
-@@ -203,7 +209,7 @@ fun PullToRefresh(
+@@ -203,7 +210,7 @@ fun PullToRefresh(
              awaitPointerEventScope {
                  while (true) {
                      val event = awaitPointerEvent()
@@ -441,7 +449,7 @@ index b99ef2bf..a608fe37 100644
                          PointerEventType.PanStart, PointerEventType.PanMove -> true
                          PointerEventType.PanEnd -> false
                          PointerEventType.Scroll -> pullToRefreshState.isGestureActive
-@@ -216,7 +222,7 @@ fun PullToRefresh(
+@@ -216,7 +223,7 @@ fun PullToRefresh(
                              (pullToRefreshState.refreshState == RefreshState.Pulling || pullToRefreshState.refreshState == RefreshState.ThresholdReached)
                          ) {
                              coroutineScope.launch {
@@ -450,7 +458,7 @@ index b99ef2bf..a608fe37 100644
                              }
                          }
                      }
-@@ -238,17 +244,26 @@ fun PullToRefresh(
+@@ -238,17 +245,29 @@ fun PullToRefresh(
              Modifier.offset { IntOffset(0, contentPadding.calculateTopPadding().roundToPx()) }
          }
  
@@ -465,6 +473,9 @@ index b99ef2bf..a608fe37 100644
 +                modifier = headerModifier,
 +            )
 +        }
++        // Keep the same composition when switching between push and overlay modes.
++        val currentContent by rememberUpdatedState(content)
++        val body = remember { movableContentOf { currentContent() } }
          Box(modifier = boxModifier) {
 -            Column {
 -                RefreshHeader(
@@ -475,18 +486,19 @@ index b99ef2bf..a608fe37 100644
 -                    refreshTextStyle = refreshTextStyle,
 -                    modifier = headerModifier,
 -                )
+-                content()
 +            if (pushContent) {
 +                Column {
 +                    header()
-+                    content()
++                    body()
 +                }
 +            } else {
-                 content()
++                body()
 +                header()
              }
          }
      }
-@@ -517,14 +532,14 @@ class PullToRefreshState(
+@@ -517,14 +536,14 @@ class PullToRefreshState(
      }
  
      /** Handles the pointer release event to either trigger a refresh or rebound the indicator. */
@@ -503,7 +515,7 @@ index b99ef2bf..a608fe37 100644
                  // If pulled past threshold, will then call startRefreshing().
                  startRefreshing(onRefresh, isRefreshingNow)
              } else {
-@@ -649,8 +664,10 @@ private fun createPullToRefreshConnection(
+@@ -649,8 +668,10 @@ private fun createPullToRefreshConnection(
      pullToRefreshState: PullToRefreshState,
      topAppBarScrollBehavior: ScrollBehavior?,
      overScrollState: OverScrollState,
@@ -514,7 +526,7 @@ index b99ef2bf..a608fe37 100644
          when (pullToRefreshState.refreshState) {
              RefreshState.Idle -> {
                  val consumedByAppBar = topAppBarScrollBehavior?.nestedScrollConnection?.onPreScroll(available, source) ?: Offset.Zero
-@@ -662,7 +679,7 @@ private fun createPullToRefreshConnection(
+@@ -662,7 +683,7 @@ private fun createPullToRefreshConnection(
              }
  
              RefreshState.RefreshComplete, RefreshState.Refreshing -> {
@@ -523,7 +535,7 @@ index b99ef2bf..a608fe37 100644
              }
  
              else -> {
-@@ -675,9 +692,10 @@ private fun createPullToRefreshConnection(
+@@ -675,9 +696,10 @@ private fun createPullToRefreshConnection(
      }
  
      override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
@@ -535,7 +547,7 @@ index b99ef2bf..a608fe37 100644
              }
  
              else -> {
-@@ -693,13 +711,22 @@ private fun createPullToRefreshConnection(
+@@ -693,13 +715,22 @@ private fun createPullToRefreshConnection(
      }
  
      override suspend fun onPreFling(available: Velocity): Velocity {
@@ -559,7 +571,7 @@ index b99ef2bf..a608fe37 100644
          if (pullToRefreshState.refreshState != RefreshState.Idle) {
              // Ensure the indicator cancels and rebounds to zero.
              if (
-@@ -732,6 +759,7 @@ private fun RefreshHeader(
+@@ -732,6 +763,7 @@ private fun RefreshHeader(
      color: Color,
      refreshTexts: List<String>,
      refreshTextStyle: TextStyle,
@@ -567,7 +579,7 @@ index b99ef2bf..a608fe37 100644
      modifier: Modifier = Modifier,
  ) {
      val hapticFeedback = LocalHapticFeedback.current
-@@ -742,7 +770,7 @@ private fun RefreshHeader(
+@@ -742,7 +774,7 @@ private fun RefreshHeader(
          }
      }
  
@@ -576,7 +588,7 @@ index b99ef2bf..a608fe37 100644
          computedStateOf {
              when (pullToRefreshState.refreshState) {
                  RefreshState.Idle -> ""
-@@ -755,7 +783,7 @@ private fun RefreshHeader(
+@@ -755,7 +787,7 @@ private fun RefreshHeader(
  
                  RefreshState.Refreshing -> refreshTexts.getOrElse(2) { "" }
  
@@ -585,7 +597,7 @@ index b99ef2bf..a608fe37 100644
              }
          }
      }
-@@ -793,13 +821,15 @@ private fun RefreshHeader(
+@@ -793,13 +825,15 @@ private fun RefreshHeader(
              pullToRefreshState = pullToRefreshState,
              circleSize = circleSize,
              color = color,
@@ -602,7 +614,7 @@ index b99ef2bf..a608fe37 100644
          )
      }
  }
-@@ -851,6 +881,7 @@ private fun RefreshIndicator(
+@@ -851,6 +885,7 @@ private fun RefreshIndicator(
      pullToRefreshState: PullToRefreshState,
      circleSize: Dp,
      color: Color,
@@ -610,7 +622,7 @@ index b99ef2bf..a608fe37 100644
      modifier: Modifier = Modifier,
  ) {
      Box(
-@@ -913,13 +944,18 @@ private fun RefreshIndicator(
+@@ -913,13 +948,18 @@ private fun RefreshIndicator(
                  }
  
                  RefreshState.RefreshComplete -> {

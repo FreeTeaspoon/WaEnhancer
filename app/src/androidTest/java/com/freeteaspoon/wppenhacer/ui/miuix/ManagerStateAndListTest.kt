@@ -1,5 +1,6 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import dev.hyperkit.ui.HyperPageStateKind
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -82,7 +83,7 @@ class ManagerStateAndListTest {
         rule.setContent {
             retryLabel = androidx.compose.ui.res.stringResource(R.string.manager_try_again)
             ManagerTheme(ManagerAppearanceSettings()) {
-                ManagerPageStateHost(ManagerPageStateKind.ERROR, "Unable to load", "Check access",
+                ManagerPageStateHost(HyperPageStateKind.Error, "Unable to load", "Check access",
                     Modifier.fillMaxSize(), onRetry = { retried = true }, content = {})
             }
         }
@@ -108,7 +109,7 @@ class ManagerStateAndListTest {
     }
 
     @Test fun initialLoadingRejectsPullsAndEmptyResultsRemainVisibleDuringRefresh() {
-        val state = mutableStateOf(ManagerPageStateKind.LOADING)
+        val state = mutableStateOf(HyperPageStateKind.Loading)
         val refreshing = mutableStateOf(false)
         var calls = 0
         rule.setContent {
@@ -119,7 +120,7 @@ class ManagerStateAndListTest {
             }
         }
         rule.onRoot().performTouchInput { swipeDown() }
-        rule.runOnIdle { assertEquals(0, calls); state.value = ManagerPageStateKind.EMPTY }
+        rule.runOnIdle { assertEquals(0, calls); state.value = HyperPageStateKind.Empty }
         rule.waitForIdle()
         rule.onRoot().performTouchInput { swipeDown() }
         rule.runOnIdle { assertEquals(1, calls); assertTrue(refreshing.value) }

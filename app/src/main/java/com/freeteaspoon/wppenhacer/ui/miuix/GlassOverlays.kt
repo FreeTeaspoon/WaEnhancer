@@ -10,7 +10,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.dp
+import dev.hyperkit.ui.LocalHyperBackdrop
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -23,54 +23,17 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-internal val LocalPageBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
-
 @Composable
 internal fun GlassOverlayHost(blur: Boolean, content: @Composable () -> Unit) {
     val backdrop = if (blur && android.os.Build.VERSION.SDK_INT >= 33 &&
         isRenderEffectSupported() && isRuntimeShaderSupported()
     ) rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface) else null
-    CompositionLocalProvider(LocalPageBackdrop provides backdrop) {
+    CompositionLocalProvider(LocalHyperBackdrop provides backdrop) {
         Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0, 0, 0, 0)) { _ ->
             val capture = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
             Box(Modifier.fillMaxSize().then(capture)) { content() }
         }
     }
-}
-
-@Composable
-internal fun Os4Dialog(
-    show: Boolean,
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-    title: String? = null,
-    summary: String? = null,
-    onDismissFinished: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
-    var mounted by remember { mutableStateOf(show) }
-    if (show) mounted = true
-    if (!mounted) return
-    var retainedTitle by remember { mutableStateOf(title) }
-    var retainedSummary by remember { mutableStateOf(summary) }
-    if (show) {
-        retainedTitle = title
-        retainedSummary = summary
-    }
-    val latestShow by rememberUpdatedState(show)
-    GlassDialog(
-        show = show,
-        onDismissRequest = onDismissRequest,
-        backdrop = LocalPageBackdrop.current,
-        modifier = modifier,
-        title = retainedTitle,
-        summary = retainedSummary,
-        onDismissFinished = {
-            if (!latestShow) mounted = false
-            onDismissFinished?.invoke()
-        },
-        content = content,
-    )
 }
 
 /** Destination/visit-owned Glass menu host outside backdrop capture, matching HyperLPA's Os4MenuHost. */
@@ -83,7 +46,7 @@ internal fun GlassMenuPage(active: Boolean = true, content: @Composable () -> Un
     // A return to a retained page starts a new visit with any prior menu closed.
     val visit = rememberUpdatedState(remember(routeActive) { if (routeActive) Any() else null })
     val menus = remember { MenuHost { visit.value } }
-    val scene = if (menus.layers.isNotEmpty() && LocalPageBackdrop.current != null) {
+    val scene = if (menus.layers.isNotEmpty() && LocalHyperBackdrop.current != null) {
         rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     } else null
     CompositionLocalProvider(LocalMenus provides menus) {
@@ -93,26 +56,6 @@ internal fun GlassMenuPage(active: Boolean = true, content: @Composable () -> Un
             menus.layers.toMap().forEach { (token, menu) -> key(token) { menu(scene) } }
         }
     }
-}
-
-@Composable
-internal fun GlassAction(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    role: GlassDialogButtonRole = GlassDialogButtonRole.Normal,
-) {
-    val haptic = LocalHapticFeedback.current
-    GlassDialogButton(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onClick()
-        },
-        modifier = modifier,
-        enabled = enabled,
-        role = role,
-    ) { Text(text, style = MiuixTheme.textStyles.button) }
 }
 
 @Composable
@@ -134,7 +77,7 @@ internal fun GlassPicker(
         selectedIndex = selectedIndex,
         title = title,
         titleColor = titleColor,
-        backdrop = LocalPageBackdrop.current,
+        backdrop = LocalHyperBackdrop.current,
         onSelectedIndexChange = onSelectedIndexChange,
         modifier = modifier,
         summary = summary?.takeUnless { showValue && it == items.getOrNull(selectedIndex) },

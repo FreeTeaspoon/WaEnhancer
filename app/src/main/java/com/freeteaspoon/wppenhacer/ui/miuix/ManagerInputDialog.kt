@@ -17,6 +17,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
 import com.freeteaspoon.wppenhacer.R
+import dev.hyperkit.ui.HyperDialog
+import dev.hyperkit.ui.HyperDialogActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -33,20 +35,14 @@ internal fun ManagerDialogActions(
     destructive: Boolean = false,
     onConfirm: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GlassAction(
-            text = stringResource(android.R.string.cancel),
-            onClick = onCancel,
-            modifier = Modifier.weight(1f),
-        )
-        GlassAction(
-            text = confirmText,
-            onClick = onConfirm,
-            modifier = Modifier.weight(1f),
-            enabled = confirmEnabled,
-            role = if (destructive) GlassDialogButtonRole.Destructive else GlassDialogButtonRole.Primary,
-        )
-    }
+    HyperDialogActions(
+        cancelText = stringResource(android.R.string.cancel),
+        confirmText = confirmText,
+        onCancel = onCancel,
+        onConfirm = onConfirm,
+        confirmRole = if (destructive) GlassDialogButtonRole.Destructive else GlassDialogButtonRole.Primary,
+        confirmEnabled = confirmEnabled,
+    )
 }
 
 @Suppress("DEPRECATION")
@@ -71,7 +67,7 @@ internal fun ManagerTextInputDialog(
     singleLine: Boolean = true,
     validateAsync: ((String) -> String?)? = null,
 ) {
-    Os4Dialog(
+    HyperDialog(
         show = show,
         title = title,
         summary = summary,

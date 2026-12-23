@@ -1,5 +1,6 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import dev.hyperkit.ui.HyperDialog
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -180,7 +181,7 @@ internal fun PreferencePageScreen(
     }
     ManagerOperationHost(fileModel.operation)
     stickerModel?.let { StickerRestoreDialogs(it) }
-    Os4Dialog(
+    HyperDialog(
         show = showStorageDialog,
         title = stringResource(R.string.storage_permission),
         summary = stringResource(R.string.permission_storage),
@@ -362,7 +363,7 @@ private fun PreferenceValueDialog(
                 onSave(parsed)
             },
         )
-    } else Os4Dialog(show = show, title = spec.title, summary = spec.summary,
+    } else HyperDialog(show = show, title = spec.title, summary = spec.summary,
         onDismissRequest = onDismiss, onDismissFinished = onDismissFinished) {
         if (spec.kind == PreferenceKind.FILE) {
             val storageAccess = rememberManagerStorageAccess()

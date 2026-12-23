@@ -14,13 +14,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import dev.hyperkit.motion.LocalHyperBlurEnabled
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
-internal val LocalManagerBlurEnabled = staticCompositionLocalOf { true }
 internal val LocalManagerDarkMode = staticCompositionLocalOf { false }
 
 @Composable
@@ -98,7 +98,7 @@ internal fun ManagerTheme(
             )
         }
         CompositionLocalProvider(
-            LocalManagerBlurEnabled provides appearance.blurEnabled,
+            LocalHyperBlurEnabled provides appearance.blurEnabled,
             LocalManagerDarkMode provides dark,
             LocalDensity provides density,
             content = { GlassOverlayHost(appearance.blurEnabled, content) },

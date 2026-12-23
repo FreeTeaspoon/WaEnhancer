@@ -1,5 +1,8 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import dev.hyperkit.ui.HyperDialogAction
+import dev.hyperkit.ui.HyperDialog
+import dev.hyperkit.ui.HyperPageStateKind
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -309,13 +312,13 @@ internal fun ManagerConfigurationScreen(controller: PreferenceController, onBack
         } }
     }
     ManagerOperationHost(model.operation)
-    Os4Dialog(show = confirmReset, title = stringResource(R.string.reset_settings), summary = stringResource(R.string.manager_reset_confirm), onDismissRequest = { confirmReset = false }, onDismissFinished = { val action = afterDismiss; afterDismiss = null; action?.invoke() }) {
+    HyperDialog(show = confirmReset, title = stringResource(R.string.reset_settings), summary = stringResource(R.string.manager_reset_confirm), onDismissRequest = { confirmReset = false }, onDismissFinished = { val action = afterDismiss; afterDismiss = null; action?.invoke() }) {
         ManagerDialogActions({ confirmReset = false }, stringResource(R.string.manager_reset), destructive = true) {
             confirmReset = false
             afterDismiss = { model.resetConfiguration() }
         }
     }
-    Os4Dialog(show = showImport, title = stringResource(R.string.import_settings), summary = stringResource(R.string.manager_import_confirm), onDismissRequest = { showImport = false },
+    HyperDialog(show = showImport, title = stringResource(R.string.import_settings), summary = stringResource(R.string.manager_import_confirm), onDismissRequest = { showImport = false },
         onDismissFinished = { importUri = null; val action = afterDismiss; afterDismiss = null; action?.invoke() }) {
         ManagerDialogActions({ showImport = false }, stringResource(R.string.manager_import)) {
             val uri = importUri ?: return@ManagerDialogActions
@@ -336,9 +339,9 @@ internal fun ManagerUpdatesScreen(onBack: () -> Unit) {
         isRefreshing = state.refreshing,
         onRefresh = { model.loadRelease(true) },
         pageState = when {
-            state.content != null -> ManagerPageStateKind.CONTENT
-            state.error != null -> ManagerPageStateKind.ERROR
-            else -> ManagerPageStateKind.LOADING
+            state.content != null -> HyperPageStateKind.Content
+            state.error != null -> HyperPageStateKind.Error
+            else -> HyperPageStateKind.Loading
         },
         stateTitle = if (state.error != null) stringResource(R.string.manager_check_updates) else stringResource(R.string.manager_loading),
         stateMessage = state.error.orEmpty(),
@@ -374,9 +377,9 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
         isRefreshing = state.refreshing, refreshEnabled = !fixing && !fixingDenylist,
         onRefresh = { model.runDiagnostics(true) },
         pageState = when {
-            state.content != null -> ManagerPageStateKind.CONTENT
-            state.error != null -> ManagerPageStateKind.ERROR
-            else -> ManagerPageStateKind.LOADING
+            state.content != null -> HyperPageStateKind.Content
+            state.error != null -> HyperPageStateKind.Error
+            else -> HyperPageStateKind.Loading
         },
         stateTitle = stringResource(if (state.error != null) R.string.manager_load_failed else R.string.manager_root_checking),
         stateMessage = state.error.orEmpty(),
@@ -431,7 +434,7 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
     ManagerOperationHost(model.diagnosticOperation)
     LaunchedEffect(state.error) { if (state.content != null) state.error?.let(ManagerSnackbarEvents::tryShow) }
     var afterRepairDismiss by remember { mutableStateOf<(() -> Unit)?>(null) }
-    Os4Dialog(show = confirmFix, title = stringResource(R.string.diag_hma_fix_confirm_title),
+    HyperDialog(show = confirmFix, title = stringResource(R.string.diag_hma_fix_confirm_title),
         summary = stringResource(R.string.diag_hma_fix_confirm_message),
         onDismissRequest = { confirmFix = false }, onDismissFinished = { val action = afterRepairDismiss; afterRepairDismiss = null; action?.invoke() }) {
         ManagerDialogActions({ confirmFix = false }, stringResource(R.string.diag_hma_fix_confirm)) {
@@ -439,7 +442,7 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
             afterRepairDismiss = { model.fixHideMyAppList() }
         }
     }
-    Os4Dialog(show = confirmDenylistFix, title = stringResource(R.string.diag_denylist_fix_confirm_title),
+    HyperDialog(show = confirmDenylistFix, title = stringResource(R.string.diag_denylist_fix_confirm_title),
         summary = stringResource(R.string.diag_denylist_fix_confirm_message),
         onDismissRequest = { confirmDenylistFix = false }, onDismissFinished = { val action = afterRepairDismiss; afterRepairDismiss = null; action?.invoke() }) {
         ManagerDialogActions({ confirmDenylistFix = false }, stringResource(R.string.diag_hma_fix_confirm)) {
@@ -447,16 +450,16 @@ internal fun ManagerDiagnosticsScreen(onBack: () -> Unit) {
             afterRepairDismiss = { model.fixMagiskDenylist() }
         }
     }
-    Os4Dialog(show = restartRequired && !fixing && !fixingDenylist, title = stringResource(R.string.diag_hma_fix_reboot_title),
+    HyperDialog(show = restartRequired && !fixing && !fixingDenylist, title = stringResource(R.string.diag_hma_fix_reboot_title),
         summary = stringResource(R.string.diag_hma_fix_reboot_message),
         onDismissRequest = model::dismissHmaRestart) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GlassAction(
+            HyperDialogAction(
                 text = stringResource(R.string.diag_hma_fix_later),
                 onClick = model::dismissHmaRestart,
                 modifier = Modifier.weight(1f),
             )
-            GlassAction(
+            HyperDialogAction(
                 text = stringResource(R.string.diag_hma_fix_reboot_now),
                 onClick = { model.rebootAfterHmaFix() },
                 modifier = Modifier.weight(1f),
@@ -521,11 +524,11 @@ internal fun ManagerRecordingsScreen(onBack: () -> Unit, onNavigate: (ManagerRou
         fixedContent = if (!storageGranted) ({ ManagerStoragePermissionRow() }) else null,
         isRefreshing = state.refreshing, refreshEnabled = !busy, onRefresh = if (storageGranted) ({ model.loadRecordings(true); Unit }) else null,
         pageState = when {
-            !storageGranted -> ManagerPageStateKind.EMPTY
-            state.content == null && state.error != null -> ManagerPageStateKind.ERROR
-            state.content == null -> ManagerPageStateKind.LOADING
-            visible.isEmpty() -> ManagerPageStateKind.EMPTY
-            else -> ManagerPageStateKind.CONTENT
+            !storageGranted -> HyperPageStateKind.Empty
+            state.content == null && state.error != null -> HyperPageStateKind.Error
+            state.content == null -> HyperPageStateKind.Loading
+            visible.isEmpty() -> HyperPageStateKind.Empty
+            else -> HyperPageStateKind.Content
         },
         stateTitle = stringResource(when {
             !storageGranted -> R.string.storage_permission
@@ -585,7 +588,7 @@ internal fun ManagerRecordingsScreen(onBack: () -> Unit, onNavigate: (ManagerRou
     }
     ManagerOperationHost(model.recordingProgress)
     LaunchedEffect(state.error) { if (state.content != null) state.error?.let(ManagerSnackbarEvents::tryShow) }
-    Os4Dialog(show = confirmDelete, title = stringResource(R.string.delete),
+    HyperDialog(show = confirmDelete, title = stringResource(R.string.delete),
         summary = stringResource(R.string.manager_delete_recordings_confirm, deletingSnapshot.size),
         onDismissRequest = { confirmDelete = false }, onDismissFinished = {
             if (deleteConfirmed) model.deleteRecordings(deletingSnapshot)
@@ -622,7 +625,7 @@ internal fun ManagerThemeManagerScreen(state: ManagerUiState, onBack: () -> Unit
     ManagerDetailScaffold(stringResource(R.string.theme_manager), false, onBack,
         fixedContent = if (!storageGranted) ({ ManagerStoragePermissionRow() }) else null,
         isRefreshing = refreshing, refreshEnabled = !importing, onRefresh = if (storageGranted) ({ model.loadThemes(true); Unit }) else null,
-        pageState = if (!storageGranted) ManagerPageStateKind.EMPTY else if (themes != null) ManagerPageStateKind.CONTENT else if (error == null) ManagerPageStateKind.LOADING else ManagerPageStateKind.ERROR,
+        pageState = if (!storageGranted) HyperPageStateKind.Empty else if (themes != null) HyperPageStateKind.Content else if (error == null) HyperPageStateKind.Loading else HyperPageStateKind.Error,
         stateTitle = stringResource(when {
             !storageGranted -> R.string.storage_permission
             themes == null && error != null -> R.string.manager_load_failed
@@ -656,7 +659,7 @@ internal fun ManagerThemeManagerScreen(state: ManagerUiState, onBack: () -> Unit
         onDismissFinished = { val action = pendingAction; pendingAction = null; action?.invoke() },
     )
     LaunchedEffect(error) { if (themes != null) error?.let(ManagerSnackbarEvents::tryShow) }
-    Os4Dialog(show = showImport, title = stringResource(R.string.import_theme), summary = stringResource(R.string.manager_theme_import_confirm), onDismissRequest = { showImport = false },
+    HyperDialog(show = showImport, title = stringResource(R.string.import_theme), summary = stringResource(R.string.manager_theme_import_confirm), onDismissRequest = { showImport = false },
         onDismissFinished = { importUri = null; val action = pendingAction; pendingAction = null; action?.invoke() }) {
         ManagerDialogActions({ showImport = false }, stringResource(R.string.manager_import)) {
             val uri = importUri ?: return@ManagerDialogActions
@@ -707,7 +710,7 @@ internal fun ManagerThemeEditorScreen(folderName: String, onBack: () -> Unit) {
         uri?.let { model.exportTheme(folderName, it) }
     }
     ManagerDetailScaffold(folderName, false, onBack, contentMaxWidth = null,
-        pageState = if (rendererFailed) ManagerPageStateKind.ERROR else if (css != null && template != null) ManagerPageStateKind.CONTENT else if (error == null) ManagerPageStateKind.LOADING else ManagerPageStateKind.ERROR,
+        pageState = if (rendererFailed) HyperPageStateKind.Error else if (css != null && template != null) HyperPageStateKind.Content else if (error == null) HyperPageStateKind.Loading else HyperPageStateKind.Error,
         stateMessage = if (rendererFailed) stringResource(R.string.manager_editor_renderer_failed) else error.orEmpty(),
         onRetry = { rendererFailed = false; rendererGeneration++; model.loadEditor(folderName) },
         actions = {
@@ -767,7 +770,7 @@ internal fun ManagerThemeEditorScreen(folderName: String, onBack: () -> Unit) {
             imageUri?.let { uri -> importAfterDismiss = { model.importImage(folderName, name, uri) } }
             imagePrompt = false
         }, onDismissFinished = { imageUri = null; val action = importAfterDismiss; importAfterDismiss = null; action?.invoke() })
-    Os4Dialog(show = confirmClear, title = stringResource(R.string.clear), summary = stringResource(R.string.manager_clear_editor_confirm), onDismissRequest = { confirmClear = false }) {
+    HyperDialog(show = confirmClear, title = stringResource(R.string.clear), summary = stringResource(R.string.manager_clear_editor_confirm), onDismissRequest = { confirmClear = false }) {
         ManagerDialogActions({ confirmClear = false }, stringResource(R.string.clear), destructive = true) {
             webView?.evaluateJavascript("document.getElementById('code').value = ''; document.getElementById('code').dispatchEvent(new Event('input', {bubbles:true}));", null)
             model.updateDraft(folderName, "")

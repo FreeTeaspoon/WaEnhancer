@@ -2,6 +2,8 @@
 
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import dev.hyperkit.motion.LocalHyperBlurEnabled
+import dev.hyperkit.ui.HyperPageStateKind
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -10,21 +12,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.freeteaspoon.wppenhacer.R
 import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -35,14 +33,10 @@ import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import dev.hyperkit.ui.HyperTopBar
 import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -64,7 +58,7 @@ internal fun Modifier.managerPageItem(): Modifier = padding(
 @Composable
 internal fun rememberManagerBackdrop(): LayerBackdrop? {
     if (
-        !LocalManagerBlurEnabled.current ||
+        !LocalHyperBlurEnabled.current ||
         !isRenderEffectSupported() ||
         !isRuntimeShaderSupported()
     ) return null
@@ -181,8 +175,8 @@ internal fun ManagerDetailScaffold(
     isRefreshing: Boolean = false,
     refreshEnabled: Boolean = true,
     onRefresh: (() -> Unit)? = null,
-    pageState: ManagerPageStateKind = ManagerPageStateKind.CONTENT,
-    stateTitle: String = stringResource(if (pageState == ManagerPageStateKind.ERROR) R.string.manager_load_failed else R.string.manager_loading),
+    pageState: HyperPageStateKind = HyperPageStateKind.Content,
+    stateTitle: String = stringResource(if (pageState == HyperPageStateKind.Error) R.string.manager_load_failed else R.string.manager_loading),
     stateMessage: String = "",
     stateActionText: String? = null,
     onStateAction: (() -> Unit)? = null,
@@ -192,7 +186,6 @@ internal fun ManagerDetailScaffold(
     scrollingControl: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val layoutDirection = LocalLayoutDirection.current
     val pageContent = MishkaPageContent(content)
     var controlHeight by remember { mutableIntStateOf(0) }
     var pullProgress by remember { mutableFloatStateOf(0f) }
@@ -200,8 +193,8 @@ internal fun ManagerDetailScaffold(
     val backdrop = rememberManagerBackdrop()
     val scrollBarAdapter = rememberMeasuredScrollBarAdapter(listState)
     val suppressRefresh = !refreshEnabled ||
-        pageState == ManagerPageStateKind.LOADING ||
-        (pageState == ManagerPageStateKind.ERROR && onRetry != null)
+        pageState == HyperPageStateKind.Loading ||
+        (pageState == HyperPageStateKind.Error && onRetry != null)
     val listScrollBehavior = behavior.takeIf { onRefresh == null }
     LaunchedEffect(suppressRefresh) {
         if (suppressRefresh) pullProgress = 0f
@@ -214,33 +207,16 @@ internal fun ManagerDetailScaffold(
         Scaffold(
             containerColor = MiuixTheme.colorScheme.surface,
             topBar = {
-                GlassTopAppBar(
+                HyperTopBar(
                     title = title,
-                    expandable = !useSmallBar,
+                    wide = useSmallBar,
                     backdrop = backdrop,
-                    progressiveBlur = backdrop != null,
+                    // Our scroll behavior also preserves collapse when the last row shrinks.
                     isContentScrolled = listState.canScrollBackward,
-                    navigationIcon = {
-                        onBack?.let { callback ->
-                            GlassIconButton(onClick = callback) {
-                                Icon(
-                                    rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
-                                    stringResource(R.string.manager_back),
-                                    Modifier.size(28.dp).graphicsLayer {
-                                        scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                                    },
-                                )
-                            }
-                        }
-                    },
+                    back = onBack,
+                    backContentDescription = stringResource(R.string.manager_back),
                     scrollBehavior = behavior,
-                    actions = {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            content = actions,
-                        )
-                    },
+                    actions = actions,
                 )
             },
         ) { padding ->
@@ -268,17 +244,17 @@ internal fun ManagerDetailScaffold(
                         val target = pageState
                         val entryGap = when {
                             scrollingControl != null -> 12.dp
-                            target != ManagerPageStateKind.CONTENT -> 0.dp
+                            target != HyperPageStateKind.Content -> 0.dp
                             else -> pageContent.topPadding
                         }
-                        val refreshReserve = if (target == ManagerPageStateKind.CONTENT && scrollingControl == null && pageContent.startsWithHeading) {
+                        val refreshReserve = if (target == HyperPageStateKind.Content && scrollingControl == null && pageContent.startsWithHeading) {
                             (12.dp - 8.dp) * pullProgress.coerceIn(0f, 1f)
                         } else 0.dp
                         val top = listTopPadding + entryGap + refreshReserve
                         Box(Modifier.fillMaxSize()) {
                             LazyColumn(
                                 state = listState,
-                                userScrollEnabled = target != ManagerPageStateKind.LOADING,
+                                userScrollEnabled = target != HyperPageStateKind.Loading,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .scrollEndHaptic()
@@ -288,13 +264,13 @@ internal fun ManagerDetailScaffold(
                                     start = sideGutter,
                                     end = sideGutter,
                                     top = top,
-                                    bottom = stateBottom + if (target == ManagerPageStateKind.CONTENT) 24.dp else 0.dp,
+                                    bottom = stateBottom + if (target == HyperPageStateKind.Content) 24.dp else 0.dp,
                                 ),
                             ) {
                                 if (scrollingControl != null) item("page-control", contentType = "page-control") {
                                     Box(Modifier.onSizeChanged { controlHeight = it.height }) { scrollingControl() }
                                 }
-                                if (target != ManagerPageStateKind.CONTENT) item("page-state", contentType = PageStart.Viewport) {
+                                if (target != HyperPageStateKind.Content) item("page-state", contentType = PageStart.Viewport) {
                                     val preceding = if (scrollingControl == null) 0.dp else with(density) { controlHeight.toDp() }
                                     ManagerPageStateHost(
                                         state = target,
@@ -310,12 +286,12 @@ internal fun ManagerDetailScaffold(
                                         content = {},
                                     )
                                 }
-                                if (target == ManagerPageStateKind.CONTENT) {
+                                if (target == HyperPageStateKind.Content) {
                                     if (scrollingControl == null) pageContent.packedContent(this)
                                     else pageContent.content(this)
                                 }
                             }
-                            if (target == ManagerPageStateKind.CONTENT) {
+                            if (target == HyperPageStateKind.Content) {
                                 VerticalScrollBar(
                                     adapter = scrollBarAdapter,
                                     modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
@@ -333,7 +309,7 @@ internal fun ManagerDetailScaffold(
                         .weight(1f)
                         .fillMaxWidth()
                         .overScrollVertical(
-                            isEnabled = { pageState != ManagerPageStateKind.LOADING },
+                            isEnabled = { pageState != HyperPageStateKind.Loading },
                             onOffsetChanged = { behavior.state.overscrollOffset = it },
                         )
                     BoxWithConstraints(viewportModifier) {

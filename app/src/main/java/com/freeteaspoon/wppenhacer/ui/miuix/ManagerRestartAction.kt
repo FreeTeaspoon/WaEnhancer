@@ -1,5 +1,6 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import dev.hyperkit.ui.HyperDialog
 import android.app.Application
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -59,7 +60,7 @@ internal fun ManagerRestartAction() {
             )
         }
     }
-    Os4Dialog(
+    HyperDialog(
         show = show,
         title = stringResource(R.string.manager_restart_apps),
         summary = stringResource(

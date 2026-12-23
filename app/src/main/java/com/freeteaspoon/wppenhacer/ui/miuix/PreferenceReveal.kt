@@ -1,5 +1,6 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import dev.hyperkit.motion.LocalHyperBlurEnabled
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -48,7 +49,7 @@ internal fun PreferenceReveal(
     transitionState.targetState = visible
     val transition = rememberTransition(transitionState, label = "Preference reveal")
     val opacity = transition.animateFloat({ tween(180) }, label = "Opacity") { if (it) 1f else 0f }
-    val blurEnabled = blur && LocalManagerBlurEnabled.current && isRenderEffectSupported()
+    val blurEnabled = blur && LocalHyperBlurEnabled.current && isRenderEffectSupported()
     val clarity = if (blurEnabled) {
         transition.animateFloat(
             transitionSpec = { tween(if (targetState) 420 else 160, easing = FastOutSlowInEasing) },

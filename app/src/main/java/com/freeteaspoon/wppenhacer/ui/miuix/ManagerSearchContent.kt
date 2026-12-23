@@ -1,5 +1,6 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import dev.hyperkit.ui.HyperPageStateKind
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -30,7 +31,7 @@ internal fun ManagerSearchContent(
         wide,
         onBack,
         bottomPadding = bottomPadding,
-        pageState = if (query.isNotBlank() && results.isEmpty()) ManagerPageStateKind.EMPTY else ManagerPageStateKind.CONTENT,
+        pageState = if (query.isNotBlank() && results.isEmpty()) HyperPageStateKind.Empty else HyperPageStateKind.Content,
         stateTitle = stringResource(R.string.manager_no_results),
         stateMessage = stringResource(R.string.manager_no_results_hint),
         stateActionText = stringResource(R.string.clear),

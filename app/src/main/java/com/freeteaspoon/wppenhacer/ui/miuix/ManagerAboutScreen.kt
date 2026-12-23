@@ -56,11 +56,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.freeteaspoon.wppenhacer.BuildConfig
 import com.freeteaspoon.wppenhacer.R
+import dev.hyperkit.motion.LocalHyperBlurEnabled
+import dev.hyperkit.ui.HyperTopBar
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
@@ -79,10 +80,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlurEffect
 import top.yukonga.miuix.kmp.glass.GlassCard
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -165,11 +163,10 @@ private fun AboutScreenContent(
 
     Scaffold(
         topBar = {
-            GlassTopAppBar(
+            HyperTopBar(
                 title = state.title,
-                expandable = false,
+                wide = true,
                 backdrop = barBackdrop,
-                progressiveBlur = barBackdrop != null,
                 isContentScrolled = lazyListState.canScrollBackward,
                 titleAlpha = { titleAlpha.value },
                 backgroundAlpha = {
@@ -181,16 +178,8 @@ private fun AboutScreenContent(
                     }
                 },
                 scrollBehavior = scrollBehavior,
-                navigationIcon = {
-                    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                    GlassIconButton(onClick = actions.onBack) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
-                            contentDescription = stringResource(R.string.manager_back),
-                            modifier = Modifier.size(28.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f },
-                        )
-                    }
-                },
+                back = actions.onBack,
+                backContentDescription = stringResource(R.string.manager_back),
                 actions = {
                     GlassMenu(
                         entries = listOf(
@@ -239,7 +228,7 @@ private fun AboutContent(
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     val isDark = LocalManagerDarkMode.current
-    val blurEnabled = LocalManagerBlurEnabled.current && isRuntimeShaderSupported() && isRenderEffectSupported()
+    val blurEnabled = LocalHyperBlurEnabled.current && isRuntimeShaderSupported() && isRenderEffectSupported()
     val contentBackdrop = if (blurEnabled) rememberLayerBackdrop() else null
     val logoBlendColors = remember(isDark) {
         if (isDark) {

@@ -1,5 +1,7 @@
 package com.freeteaspoon.wppenhacer.ui.miuix
 
+import dev.hyperkit.ui.HyperDialogAction
+import dev.hyperkit.ui.HyperDialog
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,7 +119,7 @@ internal fun StickerRestoreDialogs(model: StickerRestoreViewModel) {
         is StickerRestoreStep.Message -> current.detail?.let { stringResource(current.text, it) } ?: stringResource(current.text)
         else -> null
     }
-    Os4Dialog(show = step != null, title = stringResource(title), summary = summary,
+    HyperDialog(show = step != null, title = stringResource(title), summary = summary,
         onDismissFinished = { if (step == null) retained = null },
         onDismissRequest = model::dismiss) {
         when (current) {
@@ -141,7 +143,7 @@ internal fun StickerRestoreDialogs(model: StickerRestoreViewModel) {
                 val launch = if (current.target.userId == 0) {
                     context.packageManager.getLaunchIntentForPackage(current.target.packageName)
                 } else null
-                if (launch == null) GlassAction(
+                if (launch == null) HyperDialogAction(
                     text = stringResource(android.R.string.ok),
                     onClick = model::dismiss,
                     modifier = Modifier.fillMaxWidth(),
@@ -152,7 +154,7 @@ internal fun StickerRestoreDialogs(model: StickerRestoreViewModel) {
                     runCatching { context.startActivity(launch) }
                 }
             }
-            is StickerRestoreStep.Message -> GlassAction(
+            is StickerRestoreStep.Message -> HyperDialogAction(
                 text = stringResource(android.R.string.ok),
                 onClick = model::dismiss,
                 modifier = Modifier.fillMaxWidth(),

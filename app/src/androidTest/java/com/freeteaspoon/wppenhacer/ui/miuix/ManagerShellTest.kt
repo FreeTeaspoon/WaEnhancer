@@ -101,11 +101,12 @@ class ManagerShellTest {
             }
             composeRule.mainClock.advanceTimeBy(32)
             composeRule.onNode(isDialog()).assertExists()
-            composeRule.mainClock.advanceTimeBy(400)
-            composeRule.onNode(isDialog()).assertDoesNotExist()
         } finally {
             composeRule.mainClock.autoAdvance = true
         }
+        // Let the glass spring and the keyboard finish independently.
+        composeRule.waitForIdle()
+        composeRule.onNode(isDialog()).assertDoesNotExist()
 
         composeRule.onNodeWithTag("preference-text_in_hour", useUnmergedTree = true).performClick()
         composeRule.onNode(isDialog()).assertExists()

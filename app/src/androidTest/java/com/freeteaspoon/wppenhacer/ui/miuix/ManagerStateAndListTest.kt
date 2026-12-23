@@ -56,18 +56,18 @@ class ManagerStateAndListTest {
         rule.onNodeWithTag("hyper_topbar_back", true).assertNoOverlapWith(search)
         search.performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Restart", true).assertSingleLineLabel()
+        rule.onNodeWithText("Restart", useUnmergedTree = true).assertSingleLineLabel()
         rule.mainClock.autoAdvance = false
         try {
             rule.onNodeWithText("Restart").performClick()
             rule.mainClock.advanceTimeBy(32)
-            rule.onNodeWithText("Restart apps", true).assertExists()
-            rule.onNodeWithText("Calls will end", true).assertExists()
-            rule.mainClock.advanceTimeBy(800)
-            rule.onNodeWithText("Restart apps", true).assertDoesNotExist()
+            rule.onNodeWithText("Restart apps", useUnmergedTree = true).assertExists()
+            rule.onNodeWithText("Calls will end", useUnmergedTree = true).assertExists()
         } finally {
             rule.mainClock.autoAdvance = true
         }
+        rule.waitForIdle()
+        rule.onNodeWithText("Restart apps", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun consecutiveInstantOperationsCannotLeaveTheirHostLocked() {

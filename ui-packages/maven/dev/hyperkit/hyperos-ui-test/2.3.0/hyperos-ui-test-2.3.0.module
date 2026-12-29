@@ -1,0 +1,124 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "dev.hyperkit",
+    "module": "hyperos-ui-test",
+    "version": "2.3.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui-test-junit4",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "junit",
+          "module": "junit",
+          "version": {
+            "requires": "4.13.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hyperos-ui-test-2.3.0.aar",
+          "url": "hyperos-ui-test-2.3.0.aar",
+          "size": 6695,
+          "sha512": "19da3696a7f92276f2a90fd99eb94128b24995e8091e231dccaf0fa6bb8e18a9a253cddfe3d66e8336ab35f9cac72188b22c788c936f71da0b69abd13d048348",
+          "sha256": "1cc65653b7b06ebc1fe6a7b292c3a31b56330526868904a52828233a0fb1537d",
+          "sha1": "712a6d49314e2a524c9a4a99d7b331811bf97cfa",
+          "md5": "98b7ec38416e1249ebcff572ea11e1a4"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui-test-junit4",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "junit",
+          "module": "junit",
+          "version": {
+            "requires": "4.13.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hyperos-ui-test-2.3.0.aar",
+          "url": "hyperos-ui-test-2.3.0.aar",
+          "size": 6695,
+          "sha512": "19da3696a7f92276f2a90fd99eb94128b24995e8091e231dccaf0fa6bb8e18a9a253cddfe3d66e8336ab35f9cac72188b22c788c936f71da0b69abd13d048348",
+          "sha256": "1cc65653b7b06ebc1fe6a7b292c3a31b56330526868904a52828233a0fb1537d",
+          "sha1": "712a6d49314e2a524c9a4a99d7b331811bf97cfa",
+          "md5": "98b7ec38416e1249ebcff572ea11e1a4"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "hyperos-ui-test-2.3.0-sources.jar",
+          "url": "hyperos-ui-test-2.3.0-sources.jar",
+          "size": 1785,
+          "sha512": "2f3d860894070a8fb4b4067c3cf891252d1df4d2aa8d48822d02364dbc1ef0db7370824e65cc269224a722abdf2edda031b528f37432a9010e5efc97754f1845",
+          "sha256": "add522b3beda3ce0a2e07e08a403bea91eb29694214be321a60119eba2b75dc8",
+          "sha1": "de0c7f9ea11b216aac13a8d62a21daa7d4a326ba",
+          "md5": "9fd38a5b8a047578a871316039422ed2"
+        }
+      ]
+    }
+  ]
+}

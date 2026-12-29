@@ -3,3 +3,76 @@ Copyright 2026 HyperKit contributors
 
 Includes the Gradle Wrapper, distributed under the Apache License, Version 2.0.
 Copyright Gradle, Inc.
+
+Distributes a patched Android build of compose-miuix-ui (Miuix) v0.9.5-rc06
+(5c732e1181e5d7d1d19b36fcd1c93fdc6cc5014e), Apache-2.0, under version
+0.9.5-rc06.1. HyperKit's About background shader is also adapted from the
+Miuix example app (OS3BgFrag / BgEffectPainter), Apache-2.0.
+https://github.com/compose-miuix-ui/miuix
+Modifications tracked in third_party/patches/miuix-hyperkit.patch include
+backdrop consumer gating, OS4 glass surfaces and dropdown dismissal, dialog
+focus-aware keyboard ownership and locked-dialog Back handling, dialog
+accessibility semantics, single-scrim interrupted navigation, multi-finger
+swipe-dismiss cancellation, pull-to-refresh controls, and plain-text motion
+hooks.
+
+The optional screens module uses the Android adaptations of NexioUI 0.1.8
+(0bf1db95953f35cbb4ba8a876d4da10bd129115d) and SoftGlass 0.1.7
+(e15c2690192f1ce2cb735232076e4fad39c84ece) by HaoZai000, Apache-2.0.
+https://github.com/HaoZai000/NexioUI
+https://github.com/HaoZai000/SoftGlass
+Android adaptations from HyperLPA include the bounded drag transform, disabled
+interaction handling, shader capsule check and Compose paint compatibility.
+HyperKit relocates these packages and scopes material selection to the button.
+
+NexioUI
+Copyright 2026 HaoZai000
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+
+本产品包含派生自以下开源项目的代码
+=======================================================================
+
+1. compose-miuix-ui
+   项目：https://github.com/miuix-kotlin-multiplatform/miuix
+   许可：Apache License 2.0
+   范围：部分控件、偏好设置项、滚动回弹 / overscroll、弹簧动画与搜索栏等，
+        已按 NexioUI 的包结构与 API 重写。派生文件在文件头注明了来源。
+
+2. AndroidLiquidGlass-kmp
+   许可：Apache License 2.0
+   范围：`interaction/DampedDragAnimation.kt` 等拖拽形变动画实现。
+
+3. softglass
+   项目：https://github.com/HaoZai000/SoftGlass
+   许可：Apache License 2.0
+   范围：液态玻璃 / 柔光材质、backdrop 采样与模糊着色器（以依赖形式引入）。
+
+
+视觉与参数参考
+=======================================================================
+
+部分动效参数与视觉表现参考了小米 HyperOS 开机引导与 COUI 控件，
+包括 `interaction/SpotlightShader.kt` 中的 AGSL 光照实现与 `ripple` / `motion`
+中的动效曲线。相关名称、界面与实现的权利归小米集团所有；本项目不包含其
+资源文件，仅作观感兼容。
+
+如果你计划将本项目用于商业发布，请自行确认上述参考部分的授权范围，
+必要时替换为独立实现。
+
+
+完整许可证文本
+=======================================================================
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0

@@ -181,7 +181,7 @@ kotlin {
 }
 
 dependencies {
-    val hyperOsUiVersion = "2.0.0"
+    val hyperOsUiVersion = "2.3.0"
     implementation("dev.hyperkit:hyperos-ui-core:$hyperOsUiVersion")
     implementation("dev.hyperkit:hyperos-ui-mod:$hyperOsUiVersion")
     androidTestImplementation("dev.hyperkit:hyperos-ui-test:$hyperOsUiVersion")

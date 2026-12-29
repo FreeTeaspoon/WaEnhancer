@@ -8,13 +8,14 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -92,23 +93,23 @@ class ManagerShellTest {
         // Search highlights the matching preference in its destination page.
         composeRule.onNodeWithTag("preference-text_in_hour", useUnmergedTree = true).performClick()
         composeRule.waitForIdle()
-        composeRule.onNode(isDialog()).assertExists()
+        composeRule.onNode(hasSetTextAction()).assertExists()
 
         composeRule.mainClock.autoAdvance = false
         try {
-            composeRule.onNode(isDialog()).performTouchInput {
+            composeRule.onRoot().performTouchInput {
                 click(Offset(center.x, height * 0.1f))
             }
             composeRule.mainClock.advanceTimeBy(32)
-            composeRule.onNode(isDialog()).assertExists()
+            composeRule.onNode(hasSetTextAction()).assertExists()
         } finally {
             composeRule.mainClock.autoAdvance = true
         }
         // Let the glass spring and the keyboard finish independently.
         composeRule.waitForIdle()
-        composeRule.onNode(isDialog()).assertDoesNotExist()
+        composeRule.onNode(hasSetTextAction()).assertDoesNotExist()
 
         composeRule.onNodeWithTag("preference-text_in_hour", useUnmergedTree = true).performClick()
-        composeRule.onNode(isDialog()).assertExists()
+        composeRule.onNode(hasSetTextAction()).assertExists()
     }
 }

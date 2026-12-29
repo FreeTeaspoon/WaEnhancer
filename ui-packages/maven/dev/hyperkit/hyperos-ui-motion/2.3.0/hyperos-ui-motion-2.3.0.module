@@ -1,0 +1,152 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "dev.hyperkit",
+    "module": "hyperos-ui-motion",
+    "version": "2.3.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-ui",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-icons-symbol",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-nav",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hyperos-ui-motion-2.3.0.aar",
+          "url": "hyperos-ui-motion-2.3.0.aar",
+          "size": 112504,
+          "sha512": "f55c6b26b48a476cd8799c54a0530162bd9c80fae4d019c71e091f382d666394ad06cb119cde5c06164a80a3389fbdad97d5322a1fe6e5efaac7388d0686de1d",
+          "sha256": "906c49b1c5f11b6a4db72b99cd73592ef12d5600424ab924ba1b03b200d92869",
+          "sha1": "e0f722ef26cce5f1886154aaefb133402cc69efe",
+          "md5": "c5aba9d1152c08513b0ac3839a0b1a49"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-ui",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-icons-symbol",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-nav",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hyperos-ui-motion-2.3.0.aar",
+          "url": "hyperos-ui-motion-2.3.0.aar",
+          "size": 112504,
+          "sha512": "f55c6b26b48a476cd8799c54a0530162bd9c80fae4d019c71e091f382d666394ad06cb119cde5c06164a80a3389fbdad97d5322a1fe6e5efaac7388d0686de1d",
+          "sha256": "906c49b1c5f11b6a4db72b99cd73592ef12d5600424ab924ba1b03b200d92869",
+          "sha1": "e0f722ef26cce5f1886154aaefb133402cc69efe",
+          "md5": "c5aba9d1152c08513b0ac3839a0b1a49"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "hyperos-ui-motion-2.3.0-sources.jar",
+          "url": "hyperos-ui-motion-2.3.0-sources.jar",
+          "size": 11216,
+          "sha512": "0037118a534c81806861301ecea99cbdb9a8a97d20ea43afd511ee0bf6201b5a9a11208ee665c4fcf9314122b5c4d4431b6e141a2aecdf86456b2213e533bb8c",
+          "sha256": "9191920c08f8629e0e35580362e1878d25d5ea1eac000c717ffc303fd0103f8f",
+          "sha1": "05ab9040da77c8892414242552a7290a85606501",
+          "md5": "590a62c16f3b3f3951ef366cfb808c27"
+        }
+      ]
+    }
+  ]
+}

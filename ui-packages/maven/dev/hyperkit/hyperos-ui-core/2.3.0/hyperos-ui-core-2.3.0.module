@@ -1,0 +1,222 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "dev.hyperkit",
+    "module": "hyperos-ui-core",
+    "version": "2.3.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "dev.hyperkit",
+          "module": "hyperos-ui-motion",
+          "version": {
+            "requires": "2.3.0"
+          }
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-ui",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-preference",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-glass",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-icons-symbol",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-nav",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-blur",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-material",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hyperos-ui-core-2.3.0.aar",
+          "url": "hyperos-ui-core-2.3.0.aar",
+          "size": 162624,
+          "sha512": "34f9354f499a18feee87adefbd1aa984467eed88ab1fc704705d92b29f943583afb5fd22b56cbd184c620a43ab3cdbe60ec6ba21e82b560550fe0637985aedd1",
+          "sha256": "4761bd1e47efdc18c1782e09746e944a8a67d67b3c5bdc37fb3636dda3a04a11",
+          "sha1": "664d4d3368aa7ac499f5e654168915084d1c5a7a",
+          "md5": "6fc05f10cd5021685b5a527be0d90206"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "dev.hyperkit",
+          "module": "hyperos-ui-motion",
+          "version": {
+            "requires": "2.3.0"
+          }
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-ui",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-preference",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-glass",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-icons-symbol",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-nav",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-blur",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "top.yukonga.miuix.kmp",
+          "module": "miuix-material",
+          "version": {
+            "requires": "0.9.5-rc06.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "hyperos-ui-core-2.3.0.aar",
+          "url": "hyperos-ui-core-2.3.0.aar",
+          "size": 162624,
+          "sha512": "34f9354f499a18feee87adefbd1aa984467eed88ab1fc704705d92b29f943583afb5fd22b56cbd184c620a43ab3cdbe60ec6ba21e82b560550fe0637985aedd1",
+          "sha256": "4761bd1e47efdc18c1782e09746e944a8a67d67b3c5bdc37fb3636dda3a04a11",
+          "sha1": "664d4d3368aa7ac499f5e654168915084d1c5a7a",
+          "md5": "6fc05f10cd5021685b5a527be0d90206"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "hyperos-ui-core-2.3.0-sources.jar",
+          "url": "hyperos-ui-core-2.3.0-sources.jar",
+          "size": 15856,
+          "sha512": "9cd17cc0663e8f138e9665051be44c06dd5a3d0a115265c174c627fd7577b46f4a36ec3c87f58114b3c478a37dfc5c4248488fe46091cdb2f55c138e933fd8e5",
+          "sha256": "618e49c63c5e7496a222977a33c02f596de6780ba8460bd374c0234d44797ad8",
+          "sha1": "736c52ddad24783d65ee51c19f8714390f4a5916",
+          "md5": "3d4f5dc3909cef3b55639786c95c5c50"
+        }
+      ]
+    }
+  ]
+}

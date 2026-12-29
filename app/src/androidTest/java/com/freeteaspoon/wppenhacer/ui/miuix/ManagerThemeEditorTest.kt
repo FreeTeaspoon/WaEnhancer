@@ -45,7 +45,7 @@ class ManagerThemeEditorTest {
             rule.onNodeWithText(PreferenceRegistry.build(rule.activity).first { it.key == "custom_filters" }.title).performClick()
             rule.onNodeWithText(text(R.string.theme_manager)).performClick()
             rule.onNodeWithText(text(R.string.create_new_theme)).performClick()
-            val input = hasSetTextAction() and hasAnyAncestor(isDialog())
+            val input = hasSetTextAction()
             for (invalid in listOf("", "../escape", " .. ")) {
                 rule.onNode(input, useUnmergedTree = true).performTextReplacement(invalid)
                 rule.onNodeWithText(text(R.string.manager_save)).assertIsNotEnabled()
